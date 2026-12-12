@@ -209,7 +209,7 @@ class ReactActivity : Activity() {
         }
     }
     private fun denied()=WebResourceResponse("text/plain","UTF-8",403,"Forbidden",emptyMap(),ByteArrayInputStream(ByteArray(0)))
-    override fun onResume(){super.onResume();if(::web.isInitialized)web.evaluateJavascript("window.dispatchEvent(new Event('focus'))",null)}
+    override fun onResume(){super.onResume();providerHost?.let{com.nemap.android.web.WebViewHost.bindContainer(it)};if(::web.isInitialized)web.evaluateJavascript("window.dispatchEvent(new Event('focus'))",null)}
     override fun onDestroy(){if(::web.isInitialized){web.stopLoading();web.destroy()};providerHost?.let { host -> JobRunner.whenIdle { com.nemap.android.web.WebViewHost.unbindContainer(host) } };executor.shutdown();super.onDestroy()}
     @Deprecated("Deprecated in Java") override fun onBackPressed(){if(::web.isInitialized && web.canGoBack())web.goBack() else super.onBackPressed()}
 }
