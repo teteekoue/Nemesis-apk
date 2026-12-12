@@ -579,11 +579,13 @@ def _guest_args(guest, command, libs, extra_args=()):
 
 
 def _run_guest(guest, command, timeout=1800, label="guest", libs=None, tmp=None, extra_args=(),
-               distro="guest"):
+               distro="guest", verbosity=None):
     """Exécute une commande dans le guest et rend (code de sortie, sortie complète)."""
     if libs is None or tmp is None:
         libs, tmp = _ensure_native_libs()
     env = _proot_env(libs, tmp)
+    if verbosity is not None:
+        env["PROOT_VERBOSE"] = str(max(0,min(int(verbosity),5)))
     args = _guest_args(guest, command, libs, extra_args)
     try:
         completed = subprocess.run(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

@@ -24,6 +24,14 @@ class Runtime32InstrumentedTest {
         val r=JSONObject(m.callAttr("environment_install",distro).toString())
         val log=JSONObject(m.callAttr("environment_install_log",distro).toString()).optString("log")
         println("NEMESIS_INSTALL_LOG_BEGIN\n$log\nNEMESIS_INSTALL_LOG_END")
+        if (!r.optBoolean("success")) {
+            try {
+                val rt=Python.getInstance().getModule("proot_runtime")
+                val stage=rt.callAttr("_target_path",distro).toString()+".installing"
+                val detail=rt.callAttr("_run_guest",stage,"cd /tmp; echo diagnostic > nemesis-debug; chmod 0644 nemesis-debug; rm -f nemesis-debug",120,"syscall-diagnostic",null,null,emptyList<String>(),distro,5)
+                println("NEMESIS_SYSCALL_DIAGNOSTIC_BEGIN\n$detail\nNEMESIS_SYSCALL_DIAGNOSTIC_END")
+            } catch(e:Exception){println("NEMESIS_SYSCALL_DIAGNOSTIC_ERROR=$e")}
+        }
         assertTrue("Install failed: ${r.optString("error")}\n$log",r.optBoolean("success") && r.optBoolean("installed") && r.optBoolean("toolchain_ready"))
         assertTrue(JSONObject(m.callAttr("environment_set",distro).toString()).optBoolean("success"))
         val command="set -e; python3 -c 'import sqlite3,hashlib; print(42)'; node -e 'console.log(49)'; npm --version; git --version; printf 'nemesis123\\n' | su -s /bin/sh -c 'sudo -S -p NEMESIS_PROMPT id -un' nemesis"
