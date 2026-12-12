@@ -43,6 +43,16 @@ class MobileTests(unittest.TestCase):
         self.assertFalse(json.loads(m.project_get(pid))['ok'])
 
 
+    def test_agent_and_code_project_sessions_keep_modes_after_restart(self):
+        project=json.loads(m.project_create('Projet mixte','code','Consigne'))
+        pid=project['id'];agent=json.loads(m.create_session('agent',pid));code=json.loads(m.create_session('code',pid))
+        self.assertTrue(agent['ok']);self.assertTrue(code['ok'])
+        self.assertEqual(m.workspace_root(agent['id']),m.workspace_root(code['id']))
+        m.configure(self.temp.name)
+        self.assertEqual(json.loads(m.get_session(agent['id']))['mode'],'work')
+        self.assertEqual(json.loads(m.get_session(code['id']))['mode'],'code')
+        self.assertEqual(m.workspace_root(agent['id']),m.workspace_root(code['id']))
+
     def test_legacy_project_sessions_migrate_to_code(self):
         project=json.loads(m.project_create('Projet historique','code',''))
         pid=project['id'];sid=json.loads(m.create_session('code',pid))['id']

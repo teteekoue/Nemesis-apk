@@ -1,0 +1,30 @@
+"""Offline adapter tests. No Android device, provider account or real network."""
+import json,tempfile,unittest
+from unittest.mock import patch
+import mobile_agent as m
+import android_ui_api as api
+
+class AndroidUiApiTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);m.configure(self.temp.name)
+    def call(self,path,body=None):return json.loads(api.handle(path,'' if body is None else json.dumps(body)))
+    def test_profile_memory_and_modes_persist(self):
+        r=self.call('preferences',{'display_name':'Awa','memory_enabled':True});self.assertTrue(r['ok'])
+        self.assertTrue(self.call('memory/add',{'content':'Aime les tests'})['ok'])
+        project=self.call('project/create',{'name':'Projet'});self.assertTrue(project['ok'])
+        a=self.call('create',{'mode':'agent','project_id':project['id']});c=self.call('create',{'mode':'code','project_id':project['id']})
+        self.assertTrue(a['ok']);self.assertTrue(c['ok']);m.configure(self.temp.name)
+        self.assertEqual(self.call('preferences')['display_name'],'Awa');self.assertEqual(len(self.call('memory')),1)
+        self.assertEqual(self.call('session?id='+a['id'])['mode'],'work');self.assertEqual(self.call('session?id='+c['id'])['mode'],'code')
+        self.assertNotIn('conversation_url',self.call('session?id='+a['id']))
+    def test_allowlist_and_atomic_validation(self):
+        self.call('preferences',{'display_name':'Awa'})
+        self.assertFalse(self.call('preferences',{'display_name':'Alice','memory_enabled':'yes'})['ok'])
+        self.assertEqual(self.call('preferences')['display_name'],'Awa')
+        for path in ['bash','_tool','https://evil.test/sessions','environment/install']:
+            self.assertFalse(self.call(path)['ok'])
+        self.call('preferences',{'memory_enabled':False})
+        self.assertFalse(self.call('memory/add',{'content':'secret'})['ok'])
+    def test_environment_calls_native_functions_not_host_shell(self):
+        with patch.object(m,'environment_install',return_value='{"success":true}') as install:
+            self.assertTrue(self.call('environment/install',{'id':'alpine'})['success']);install.assert_called_once_with('alpine')

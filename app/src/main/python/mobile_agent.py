@@ -106,10 +106,10 @@ def configure(files_dir, port=8090, token='', shared_dir='', native_lib_dir='', 
             UNIQUE(project_id,content COLLATE NOCASE));""")
         session_columns={r['name'] for r in db.execute('PRAGMA table_info(sessions)')}
         if 'project_id' not in session_columns: db.execute('ALTER TABLE sessions ADD COLUMN project_id TEXT')
-        # Projects now belong exclusively to NEMESIS Code; migrate linked legacy
-        # Agent discussions in place so they remain available inside their project.
+        # Migrate only genuinely legacy projects; do not rewrite Agent discussions
+        # newly created in a Code project on every startup.
+        db.execute("UPDATE sessions SET mode='code' WHERE project_id IN (SELECT id FROM projects WHERE mode!='code')")
         db.execute("UPDATE projects SET mode='code' WHERE mode!='code'")
-        db.execute("UPDATE sessions SET mode='code' WHERE project_id IS NOT NULL")
         db.execute("UPDATE sessions SET mode='work' WHERE mode='chat'")
         db.execute("""CREATE TABLE IF NOT EXISTS automations (
             id TEXT PRIMARY KEY, session_id TEXT NOT NULL, title TEXT NOT NULL, prompt TEXT NOT NULL,
@@ -155,7 +155,7 @@ def create_session(mode, project_id=None):
     with _db() as db:
         if pid:
             project=db.execute('SELECT mode FROM projects WHERE id=?',(pid,)).fetchone()
-            if not project or project['mode']!=mode: return _data({'ok':False,'error':'Projet introuvable ou mode différent'})
+            if not project: return _data({'ok':False,'error':'Projet introuvable'})
         db.execute('INSERT INTO sessions(id,title,mode,created,updated,project_id) VALUES(?,?,?,?,?,?)',
                    (sid,'Nouvelle discussion',mode,now,now,pid))
     return _data({'ok':True,'id':sid,'mode':mode,'project_id':pid})
@@ -466,7 +466,7 @@ def _session_root(sid=None):
         if row['mode'] not in ('work','code'): return linux_volume.bucket(_ROOT,'General')
         if row['project_id']:
             project=db.execute('SELECT id,mode FROM projects WHERE id=?',(row['project_id'],)).fetchone()
-            if not project or project['mode']!=row['mode']: raise ValueError('Projet introuvable ou mode incohérent')
+            if not project: raise ValueError('Projet introuvable')
             return _project_root(project['id'])
         key=str(uuid.UUID(str(sid)))
         base=linux_volume.bucket(_ROOT,'Work' if row['mode']=='work' else 'Code')

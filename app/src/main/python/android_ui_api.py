@@ -1,0 +1,61 @@
+"""Allowlisted, provider-independent React UI operations for the Android host.
+
+No HTTP listener, shell, OAuth or inference credentials live here. The Android
+host must authenticate/isolate the UI origin and run blocking calls off the UI
+thread. Provider selection and sends remain native JobRunner responsibilities.
+"""
+import json
+from urllib.parse import urlsplit, parse_qs
+import mobile_agent as store
+
+_PROFILE_LIMITS={'display_name':120,'occupation':200,'about':1200,'custom_instructions':4000}
+
+def _preferences(body):
+    if not isinstance(body,dict) or set(body)-set(_PROFILE_LIMITS)-{'memory_enabled'}:
+        raise ValueError('Paramètre invalide.')
+    updates=[]
+    for key,value in body.items():
+        if key=='memory_enabled':
+            if type(value) is not bool: raise ValueError('État de mémoire invalide.')
+            updates.append((key,'1' if value else '0'))
+        else:
+            if not isinstance(value,str) or len(value.strip())>_PROFILE_LIMITS[key]:raise ValueError('Champ invalide ou trop long.')
+            updates.append((key if key=='custom_instructions' else 'web_'+key,value.strip()))
+    with store._db() as db:db.executemany('INSERT OR REPLACE INTO preferences(key,value) VALUES(?,?)',updates)
+    return {'ok':True,'preferences':json.loads(store.get_preferences())}
+
+def handle(path, body_json=''):
+    """Return JSON for explicit operations only. Never dispatch arbitrary names."""
+    try:
+        if not isinstance(path,str) or len(path)>2048:raise ValueError('Requête invalide.')
+        parsed=urlsplit(path)
+        if parsed.scheme or parsed.netloc or parsed.fragment:raise ValueError('Requête invalide.')
+        query=parse_qs(parsed.query); key=parsed.path.strip('/')
+        body=json.loads(body_json) if body_json else None
+        if body is not None and not isinstance(body,dict):raise ValueError('Requête invalide.')
+        get=body is None
+        if get and key=='preferences':return store.get_preferences()
+        if not get and key=='preferences':return json.dumps(_preferences(body),ensure_ascii=False)
+        if get and key=='memory':return store.list_memory()
+        if not get and key=='memory/add':
+            if not json.loads(store.get_preferences())['memory_enabled']:raise ValueError('La mémoire est désactivée.')
+            return store.add_memory(body.get('content',''))
+        if not get and key=='memory/update':return store.update_memory(body.get('id',''),body.get('content',''))
+        if not get and key=='memory/delete':return store.delete_memory(body.get('id',''))
+        if get and key=='sessions':return store.list_sessions()
+        if get and key=='session':
+            data=json.loads(store.get_session(query.get('id',[''])[0]));data.pop('conversation_url',None)
+            return json.dumps(data,ensure_ascii=False)
+        if get and key=='projects':return store.project_list()
+        if not get and key=='create':return store.create_session(body.get('mode','agent'),body.get('project_id'))
+        if not get and key=='delete':return store.delete_session(body.get('id',''))
+        if not get and key=='project/create':return store.project_create(body.get('name',''),'code',body.get('instructions',''))
+        if not get and key=='project/update':return store.project_update(body.get('id',''),body.get('name'),body.get('instructions'))
+        if get and key=='progress':return store.live_progress(query.get('id',[''])[0])
+        if get and key=='environments':return store.environment_status()
+        if not get and key=='environment/select':return store.environment_set(body.get('id',''))
+        if not get and key=='environment/install':return store.environment_install(body.get('id',''))
+        if get and key=='environment/progress':return store.environment_install_progress(query.get('id',[''])[0])
+        raise ValueError('Fonction non disponible.')
+    except (ValueError,TypeError,json.JSONDecodeError):
+        return json.dumps({'ok':False,'error':'Requête invalide ou fonction non disponible.'},ensure_ascii=False)
