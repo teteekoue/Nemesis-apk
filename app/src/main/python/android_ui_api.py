@@ -94,6 +94,7 @@ def handle(path, body_json=''):
         if not get and key=='project/create':return store.project_create(body.get('name',''),'code',body.get('instructions',''))
         if not get and key=='project/update':return store.project_update(body.get('id',''),body.get('name'),body.get('instructions'))
         if get and key=='progress':return store.live_progress(query.get('id',[''])[0])
+        if not get and key=='cancel':return store.cancel()
         if get and key=='environments':return store.environment_status()
         if not get and key=='environment/select':return store.environment_set(body.get('id',''))
         if not get and key=='environment/install':return store.environment_install(body.get('id',''))

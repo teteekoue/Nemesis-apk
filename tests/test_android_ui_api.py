@@ -49,6 +49,9 @@ class AndroidUiApiTests(unittest.TestCase):
             m._tool_finish(mid,'publish_artifact',{'path':'rapport.md','title':'Rapport'},result)
             items=self.call('artifacts');self.assertEqual(len(items),1);self.assertEqual(items[0]['tool_id'],mid)
             self.assertFalse(m._perform_tool('publish_artifact',{'path':'../secret','title':'Secret'},sid)['success'])
+    def test_cancel_routes_to_native_agent(self):
+        with patch.object(m,'cancel',return_value='{"ok":true}') as cancel:
+            self.assertTrue(self.call('cancel',{})['ok']);cancel.assert_called_once_with()
     def test_environment_calls_native_functions_not_host_shell(self):
         with patch.object(m,'environment_install',return_value='{"success":true}') as install:
             self.assertTrue(self.call('environment/install',{'id':'alpine'})['success']);install.assert_called_once_with('alpine')
