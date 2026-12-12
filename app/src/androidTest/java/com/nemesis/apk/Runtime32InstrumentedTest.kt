@@ -29,8 +29,9 @@ class Runtime32InstrumentedTest {
             try {
                 val rt=Python.getInstance().getModule("proot_runtime")
                 val stage=rt.callAttr("_target_path",distro).toString()+".installing"
+                val diagnostic=if(r.optString("error").contains("rename")) "cd /tmp && echo diagnostic > nemesis-debug && mv nemesis-debug nemesis-debug2 && rm -f nemesis-debug2" else "cd /tmp && echo diagnostic > nemesis-debug && chmod 0644 nemesis-debug && rm -f nemesis-debug"
                 for (attempt in 1..12) {
-                    val detail=rt.callAttr("_run_guest",stage,"cd /tmp && echo diagnostic > nemesis-debug && chmod 0644 nemesis-debug && rm -f nemesis-debug",120,"syscall-diagnostic",null,null,Python.getInstance().getModule("builtins").callAttr("tuple"),distro,5)
+                    val detail=rt.callAttr("_run_guest",stage,diagnostic,120,"syscall-diagnostic",null,null,Python.getInstance().getModule("builtins").callAttr("tuple"),distro,5)
                     val json=Python.getInstance().getModule("json").callAttr("dumps",detail).toString()
                     val response=org.json.JSONArray(json)
                     if(response.getInt(0)!=0) {
