@@ -48,13 +48,12 @@ montre les registres attendus après PTRACE_SETREGS, mais le noyau reçoit
 l'ancien argument 2 : l'ABI de cette instruction passe cet argument en EBP.
 La recette expérimentale `scripts/rebuild-proot-x86.sh` place l'argument 2
 en EBP et restaure l'argument 6 à l'arrêt ptrace d'entrée, sans écraser la
-pile du guest. Cela ne modifie pas les binaires de l'application principale.
+pile du guest. Le binaire x86 issu du job expérimental 49040102670 est maintenant intégré à la branche pour vérification, mais reste non validé pour livraison.
 Des répétitions Alpine x86 ont réussi, mais la validation multi-appareils et
 les appels à six arguments restent à compléter.
 
 Sur Debian, l'essai supplémentaire `--link2symlink` permet d'avancer au-delà
-d'un refus de création de liens durs ; il n'est activé que dans les APK
-expérimentales de CI. L'installation s'est ensuite arrêtée sur les modes de
+d'un refus de création de liens durs ; il est désormais activé pour l'ABI x86 dans la branche, après des tests instrumentés répétés. L'installation s'est ensuite arrêtée sur les modes de
 `/etc/sudoers.d/README`, corrigés dans le bootstrap. Une vérification de
 rootfs respectant les liens absolus du guest a aussi été ajoutée et testée.
 Ces observations ne suffisent pas à conclure que Debian est fonctionnel.

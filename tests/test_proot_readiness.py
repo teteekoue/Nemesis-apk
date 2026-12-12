@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 import proot_runtime as runtime
 
@@ -16,6 +17,12 @@ class RootfsReadinessTests(unittest.TestCase):
             self.assertFalse(runtime._is_ready(p,'other'))
             (p/'usr/bin/dash').unlink()
             self.assertFalse(runtime._is_ready(p,'v1'))
+    def test_hardlink_emulation_is_limited_to_tested_x86(self):
+        for abi in ('x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a'):
+            with patch.object(runtime, '_ANDROID_ABI', abi):
+                args=runtime._launch(Path('/tmp/libs'), '/guest', '/', [], ['/bin/true'])
+                self.assertEqual('--link2symlink' in args, abi == 'x86')
+
     def test_mark_preserves_version_with_spaces(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp); (p/'etc').mkdir(); (p/'bin').mkdir()

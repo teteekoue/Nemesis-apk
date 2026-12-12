@@ -518,7 +518,12 @@ def _old_arm_kernel():
 def _launch(libs, guest, work, binds, argv, variables=None):
     # Bionic needs the APK library path to start PRoot. musl, Python and Node must NOT
     # inherit that path or Chaquopy's PYTHON*/SSL*/TMPDIR. Use the guest env utility.
-    prefix=[str(libs/'libproot.so'),'-0','-r',str(guest)]
+    prefix=[str(libs/'libproot.so'),'-0']
+    # SELinux can deny hardlinks even within the private rootfs. The rebuilt
+    # x86 PRoot uses its tested hardlink emulation; other ABIs are unchanged.
+    if _ANDROID_ABI == 'x86':
+        prefix.append('--link2symlink')
+    prefix+=['-r',str(guest)]
     guest_env={'HOME':'/root','PATH':_GUEST_PATH,'TMPDIR':'/tmp','LANG':'C.UTF-8','HOSTNAME':'nemesis','DEBIAN_FRONTEND':'noninteractive'}
     if _old_arm_kernel():
         # Use PRoot's auxv compatibility handling (including vDSO), without claiming

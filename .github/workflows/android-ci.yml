@@ -314,9 +314,6 @@ jobs:
         run: |
           scripts/rebuild-proot-x86.sh "$RUNNER_TEMP/native-rebuilt"
           cp "$RUNNER_TEMP/native-rebuilt/"*.so app/src/main/jniLibs/x86/
-          # Experimental APK only: emulate hard links where Android SELinux denies them.
-          sed -i "s@prefix=\[str(libs/'libproot.so'),'-0','-r',str(guest)\]@prefix=[str(libs/'libproot.so'),'-0','--link2symlink','-r',str(guest)]@" app/src/main/python/proot_runtime.py
-          grep -F -- "'--link2symlink'" app/src/main/python/proot_runtime.py
       - name: Conserver les binaires expérimentaux
         uses: actions/upload-artifact@v4
         with:
