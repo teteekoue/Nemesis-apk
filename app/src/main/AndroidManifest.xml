@@ -5,7 +5,7 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-  <application android:name=".NemesisApplication" android:allowBackup="false" android:label="NEMESIS" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:usesCleartextTraffic="true" android:theme="@style/NemesisStudio">
+  <application android:name=".NemesisApplication" android:allowBackup="false" android:label="NEMESIS Test" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:usesCleartextTraffic="true" android:theme="@style/NemesisStudio">
     <service android:name=".NemesisService" android:exported="false" />
   <service android:name=".NemesisAccessibilityService" android:label="NEMESIS — contrôle d’interface" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
     <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>

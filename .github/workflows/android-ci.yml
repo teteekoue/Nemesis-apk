@@ -88,9 +88,9 @@ jobs:
           script: |
             adb shell svc wifi disable || true
             adb install apk/*.apk
-            adb shell am start -n com.nemesis.apk/.ReactActivity
+            adb shell am start -n com.nemesis.apk.test/com.nemesis.apk.ReactActivity
             sleep 30
-            adb shell pidof com.nemesis.apk
+            adb shell pidof com.nemesis.apk.test
             adb shell dumpsys activity activities | grep -E 'ReactActivity|mResumedActivity' > android-activity.txt
             adb shell uiautomator dump /sdcard/window.xml
             adb pull /sdcard/window.xml android-window.xml

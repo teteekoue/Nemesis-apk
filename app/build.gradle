@@ -18,7 +18,7 @@ android {
     compileSdk 34
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/react-assets')
     defaultConfig {
-        applicationId 'com.nemesis.apk'
+        applicationId 'com.nemesis.apk.test'
         minSdk 26
         targetSdk 28
         ndk { abiFilters(*nemesisAbiFilters) }

@@ -1187,7 +1187,7 @@ class MainActivity : Activity() {
                 } catch(e:Exception) {
                     val status=(e as? com.google.android.gms.common.api.ApiException)?.statusCode
                     val message=when(status) {
-                        10 -> "OAuth Google mal configuré : ajoute le package com.nemesis.apk et le SHA‑1 de signature dans Google Cloud Console."
+                        10 -> "OAuth Google mal configuré : ajoute le package $packageName et le SHA‑1 de signature dans Google Cloud Console."
                         12501 -> "Connexion Google annulée."
                         else -> "Connexion Google échouée : ${e.message ?: "erreur inconnue"}"
                     }
