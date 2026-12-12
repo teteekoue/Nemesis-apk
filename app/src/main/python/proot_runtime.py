@@ -750,6 +750,7 @@ def _bootstrap_tools(distro, guest, progress=None):
         raise ValueError("Distribution non prise en charge")
     identity=(create_user + " && printf 'nemesis:nemesis123\\n' | chpasswd && mkdir -p /etc/sudoers.d /home/nemesis && "
               "printf 'nemesis ALL=(ALL:ALL) ALL\\n' > /etc/sudoers.d/90-nemesis && chmod 0440 /etc/sudoers.d/90-nemesis && "
+              "(test ! -f /etc/sudoers.d/README || chmod 0440 /etc/sudoers.d/README) && "
               "printf 'nemesis\\n' > /etc/hostname && "
               "(grep -Fq nemesis /etc/hosts || printf '127.0.0.1 localhost nemesis\\n' >> /etc/hosts) && "
               "(grep -Fq '@includedir /etc/sudoers.d' /etc/sudoers || printf '\\n@includedir /etc/sudoers.d\\n' >> /etc/sudoers) && chmod 0440 /etc/sudoers && "
