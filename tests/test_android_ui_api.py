@@ -25,6 +25,16 @@ class AndroidUiApiTests(unittest.TestCase):
             self.assertFalse(self.call(path)['ok'])
         self.call('preferences',{'memory_enabled':False})
         self.assertFalse(self.call('memory/add',{'content':'secret'})['ok'])
+    def test_project_file_transfer_and_traversal_rejection(self):
+        import base64
+        project=self.call('project/create',{'name':'Fichiers'});pid=project['id']
+        with patch.object(m,'_active_environment',return_value='alpine'),patch.object(m.proot_runtime,'installed',return_value=True):
+            result=self.call('project/upload',{'project':pid,'name':'notes.txt','data':base64.b64encode(b'bonjour').decode()})
+            self.assertTrue(result['ok'])
+            rows=self.call('files?project='+pid)['files'];self.assertEqual(rows[0]['path'],'notes.txt')
+            item=self.call('file?project='+pid+'&path=notes.txt');self.assertEqual(base64.b64decode(item['data']),b'bonjour')
+            self.assertFalse(self.call('file?project='+pid+'&path=../outside')['ok'])
+            self.assertFalse(self.call('project/upload',{'project':pid,'name':'../bad','data':base64.b64encode(b'x').decode()})['ok'])
     def test_published_artifact_requires_finished_matching_tool(self):
         sid=self.call('create',{'mode':'code'})['id']
         def snapshot(kind,key,name,dest,env,cap):
