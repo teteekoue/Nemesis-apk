@@ -12,15 +12,15 @@ import org.junit.runner.RunWith
 /** Real package install and commands on an unprivileged Android 32-bit guest. */
 @RunWith(AndroidJUnit4::class)
 class Runtime32InstrumentedTest {
-    private fun module(): com.chaquo.python.PyObject {
+    private fun module(expect32:Boolean): com.chaquo.python.PyObject {
         val c=InstrumentationRegistry.getInstrumentation().targetContext
-        assertFalse("Requires a 32-bit Android process",android.os.Process.is64Bit())
+        assertEquals("Unexpected Android process bitness", !expect32, android.os.Process.is64Bit())
         AgentRuntimeBootstrap.initialize(c,forNemApi=false)
         println("NEMESIS_ABI=${AgentRuntimeBootstrap.processAbi()} ANDROID=${Build.VERSION.RELEASE}")
         return Python.getInstance().getModule("mobile_agent")
     }
-    private fun installAndVerify(distro:String){
-        val m=module()
+    private fun installAndVerify(distro:String, expect32:Boolean=true){
+        val m=module(expect32)
         val r=JSONObject(m.callAttr("environment_install",distro).toString())
         println("NEMESIS_INSTALL_RESULT=$r")
         val log=JSONObject(m.callAttr("environment_install_log",distro).toString()).optString("log")
@@ -66,4 +66,6 @@ class Runtime32InstrumentedTest {
     }
     @Test fun alpine32(){installAndVerify("alpine")}
     @Test fun debian32(){installAndVerify("debian")}
+    @Test fun alpine64(){installAndVerify("alpine",false)}
+    @Test fun debian64(){installAndVerify("debian",false)}
 }
