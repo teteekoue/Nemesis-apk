@@ -28,6 +28,8 @@ class ReactActivity : Activity() {
     private val executor=Executors.newSingleThreadExecutor()
     private lateinit var web:WebView
     private var providerHost:FrameLayout?=null
+    private var googleReply:JavaScriptReplyProxy?=null
+    private var googleId:Int=0
     private var pickerReply:JavaScriptReplyProxy?=null
     private var pickerId:Int=0
     private var pickerLimit:Int=4
@@ -102,10 +104,39 @@ class ReactActivity : Activity() {
                 try{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),810)}catch(_:Exception){pickerReply=null;fail()}
                 return@addWebMessageListener
             }
-            if(path=="native/inference" || path=="native/environments" || path=="native/connectors" || path=="native/skills"){
-                if(path=="native/inference")startActivity(Intent(this,InferenceActivity::class.java))
-                else startActivity(Intent(this,MainActivity::class.java).putExtra("native_screen",path.substringAfter("native/")))
+            if(path=="google/signin"){
+                if(googleReply!=null){fail();return@addWebMessageListener}
+                try {
+                    val scopes=arrayOf("https://www.googleapis.com/auth/drive.readonly","https://www.googleapis.com/auth/drive.file","https://www.googleapis.com/auth/documents","https://www.googleapis.com/auth/spreadsheets").map{com.google.android.gms.common.api.Scope(it)}
+                    val options=com.google.android.gms.auth.api.signin.GoogleSignInOptions.Builder(com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail().requestScopes(scopes[0],*scopes.drop(1).toTypedArray()).build()
+                    googleReply=reply;googleId=id
+                    startActivityForResult(com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(this,options).signInIntent,812)
+                } catch(_:Exception){googleReply=null;fail()}
+                return@addWebMessageListener
+            }
+            if(path=="native/nemapi"){
+                startActivity(Intent(this,com.nemap.android.MainActivity::class.java));respond(JSONObject().put("ok",true));return@addWebMessageListener
+            }
+            if(path=="native/secure"){
+                if(body?.optBoolean("enabled")==true)window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
                 respond(JSONObject().put("ok",true));return@addWebMessageListener
+            }
+            if((path=="environment/select" || path=="ssh/save" || path=="ssh/forget") && (JobRunner.busySession!=null || EnvironmentJobs.installing.get())){
+                respond(JSONObject().put("success",false).put("error","Attendez la fin de la tâche ou de l’installation."));return@addWebMessageListener
+            }
+            if(path=="environment/install"){
+                if(JobRunner.busySession!=null || !EnvironmentJobs.installing.compareAndSet(false,true)){
+                    respond(JSONObject().put("success",false).put("error","Une tâche ou une installation est déjà en cours."));return@addWebMessageListener
+                }
+                EnvironmentJobs.worker.execute {
+                    try {
+                        AgentRuntimeBootstrap.initialize(applicationContext,forNemApi=false)
+                        val data=Python.getInstance().getModule("android_ui_api").callAttr("handle",path,body?.toString() ?: "{}").toString()
+                        respond(JSONObject(data))
+                    } catch(_:Exception){fail()} finally {EnvironmentJobs.installing.set(false)}
+                }
+                return@addWebMessageListener
             }
             if(path=="native/project/import"){
                 val pid=body?.optString("project").orEmpty();val ids=body?.optJSONArray("attachments") ?: JSONArray();val chosen=mutableListOf<Pair<String,JSONObject>>()
@@ -132,7 +163,7 @@ class ReactActivity : Activity() {
                 respond(JSONObject().put("ok",true));return@addWebMessageListener
             }
             if(path=="model/select"){
-                try{if(InferenceStore.engine(this)==InferenceStore.TH)InferenceStore.choose(this,body?.optString("id").orEmpty());respond(JSONObject().put("ok",true))}catch(_:Exception){fail()};return@addWebMessageListener
+                try{if(body?.optString("id").orEmpty()!="NemApi")InferenceStore.choose(this,body?.optString("id").orEmpty());respond(JSONObject().put("ok",true))}catch(_:Exception){fail()};return@addWebMessageListener
             }
             if(path=="send"){
                 val sid=body?.optString("id").orEmpty();val text=body?.optString("text").orEmpty()
@@ -157,7 +188,22 @@ class ReactActivity : Activity() {
                     AgentRuntimeBootstrap.initialize(applicationContext,forNemApi=false)
                     val result:Any=when(path){
                         "config"->{val eng=InferenceStore.engine(this);val model=InferenceStore.selected(this);val models=if(eng==InferenceStore.NEM)JSONArray().put(JSONObject().put("id","NemApi")) else InferenceStore.models(this)
-                            JSONObject().put("engine",if(eng==InferenceStore.NEM)"NemApi" else if(eng==InferenceStore.TH)"TokenHarbor" else "Désactivé").put("key_configured",eng==InferenceStore.NEM || (eng==InferenceStore.TH && InferenceStore.hasKey(this) && model.isNotBlank())).put("models",models).put("selected_model",if(eng==InferenceStore.NEM)"NemApi" else model)}
+                            JSONObject().put("engine",if(eng==InferenceStore.NEM)"NemApi" else if(eng==InferenceStore.TH)"TokenHarbor" else "Désactivé").put("key_configured",eng==InferenceStore.NEM || (eng==InferenceStore.TH && InferenceStore.hasKey(this) && model.isNotBlank())).put("models",models).put("selected_model",if(eng==InferenceStore.NEM)"NemApi" else model).put("harbor_configured",InferenceStore.hasKey(this)).put("harbor_models",InferenceStore.models(this)).put("harbor_selected",model)}
+                        "inference/key"->{check(JobRunner.busySession==null);InferenceStore.saveKey(this,body?.optString("key").orEmpty());JSONObject().put("ok",true)}
+                        "inference/forget"->{check(JobRunner.busySession==null);InferenceStore.forget(this);JSONObject().put("ok",true)}
+                        "inference/catalog"->{val rev=InferenceStore.revision(this);val raw=Python.getInstance().getModule("providers.tokenharbor").callAttr("catalog_json",InferenceStore.readKey(this,rev)).toString();val result=JSONObject(raw);if(result.optBoolean("ok"))check(InferenceStore.cache(this,rev,result.getJSONArray("models")));result}
+                        "inference/select"->{check(JobRunner.busySession==null);val id=body?.optString("engine").orEmpty();JSONObject().put("ok",InferenceStore.select(this,id))}
+                        "google/status"->JSONObject(GoogleWorkspaceBridge.status())
+                        "google/test"->JSONObject(Python.getInstance().getModule("mobile_agent").callAttr("google_test_config").toString())
+                        "google/disconnect"->{
+                            val opts=com.google.android.gms.auth.api.signin.GoogleSignInOptions.Builder(com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail().build()
+                            com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(this,opts).revokeAccess()
+                            JSONObject(Python.getInstance().getModule("mobile_agent").callAttr("connector_disconnect","google_workspace").toString())
+                        }
+                        "ssh/details"->SshBridge.details()
+                        "ssh/save"->{check(JobRunner.busySession==null);val fp=body?.optString("fingerprint").orEmpty();require(fp.startsWith("SHA256:"));SshBridge.save(body?.optString("host").orEmpty(),body?.optInt("port",22) ?: 22,body?.optString("user").orEmpty(),fp,body?.optString("password").orEmpty());JSONObject().put("ok",true)}
+                        "ssh/test"->JSONObject(SshBridge.testConnection())
+                        "ssh/forget"->{check(JobRunner.busySession==null);SshBridge.clear();JSONObject().put("ok",true)}
                         else->{val data=Python.getInstance().getModule("android_ui_api").callAttr("handle",path,body?.toString() ?: "").toString();when(data.trim().firstOrNull()){'['->JSONArray(data);else->JSONObject(data)}}
                     };respond(result)
                 }catch(_:Exception){fail()}
@@ -167,6 +213,21 @@ class ReactActivity : Activity() {
     }
     @Deprecated("Deprecated in Java") override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==812){
+            val reply=googleReply ?: return;val id=googleId;googleReply=null
+            val result=try {
+                if(resultCode!=RESULT_OK || data==null) throw IllegalStateException("Connexion Google annulée.")
+                val account=com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(data).getResult(com.google.android.gms.common.api.ApiException::class.java)
+                val email=account.email ?: throw IllegalStateException("Adresse du compte indisponible.")
+                GoogleWorkspaceBridge.saveAccount(email)
+                JSONObject().put("ok",true).put("account",email)
+            } catch(e:Exception){
+                val message=if((e as? com.google.android.gms.common.api.ApiException)?.statusCode==10) "Configurez le package et le certificat dans Google Cloud Console." else (e.message ?: "Connexion Google impossible.")
+                JSONObject().put("ok",false).put("error",message)
+            }
+            try{reply.postMessage(JSONObject().put("id",id).put("data",result).toString())}catch(_:Exception){}
+            return
+        }
         if(requestCode==811){
             val reply=exportReply ?: return;val id=exportId;val request=exportRequest;exportReply=null
             val target=data?.data
@@ -212,4 +273,9 @@ class ReactActivity : Activity() {
     override fun onResume(){super.onResume();providerHost?.let{com.nemap.android.web.WebViewHost.bindContainer(it)};if(::web.isInitialized)web.evaluateJavascript("window.dispatchEvent(new Event('focus'))",null)}
     override fun onDestroy(){if(::web.isInitialized){web.stopLoading();web.destroy()};providerHost?.let { host -> JobRunner.whenIdle { com.nemap.android.web.WebViewHost.unbindContainer(host) } };executor.shutdown();super.onDestroy()}
     @Deprecated("Deprecated in Java") override fun onBackPressed(){if(::web.isInitialized && web.canGoBack())web.goBack() else super.onBackPressed()}
+}
+
+private object EnvironmentJobs {
+    val installing=java.util.concurrent.atomic.AtomicBoolean(false)
+    val worker=Executors.newSingleThreadExecutor()
 }

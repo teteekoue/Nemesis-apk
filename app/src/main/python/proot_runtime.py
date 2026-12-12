@@ -572,7 +572,7 @@ def _spawn_session(guest,tmp,distro,build,**kwargs):
     return process
 
 
-_ARM_CHECK="python3 -c 'import hashlib,sqlite3,struct,sys; assert struct.calcsize(\"P\")==4 and sum(i*i for i in range(5))==30; print(\"PY_OK\")' && node -e 'if(require(\"node:fs\").readFileSync(\"/etc/alpine-release\",\"utf8\").length<3 || [1,2,3].reduce((a,b)=>a+b)!==6)process.exit(2); console.log(\"JS_OK\")'"
+_ARM_CHECK="printf 'CHECK_PYTHON_BEGIN\\n' && python3 -c 'import hashlib,sqlite3,struct,sys; assert struct.calcsize(\"P\")==4 and sum(i*i for i in range(5))==30; print(\"PY_OK\")' && printf 'CHECK_NODE_BEGIN\\n' && node -e 'if(require(\"node:fs\").readFileSync(\"/etc/alpine-release\",\"utf8\").length<3 || [1,2,3].reduce((a,b)=>a+b)!==6)process.exit(2); console.log(\"JS_OK\")'"
 
 def _guest_args(guest, command, libs, extra_args=()):
     return _launch(libs,guest,'/root',extra_args,['/bin/sh','-c',command])
@@ -802,7 +802,7 @@ def _bootstrap_tools(distro, guest, progress=None):
                 completed.returncode, log_path or "(non écrit)", output[:3000], output[-3000:]))
     verify_command=("command -v git python3 node npm sudo >/dev/null && "
                     "grep -qx nemesis /etc/hostname && id nemesis && "
-                    "printf 'nemesis123\\n' | su -s /bin/sh -c 'sudo -S -p NEMESIS_PROMPT id -un' nemesis")
+                    "printf 'CHECK_SUDO_BEGIN\\n' && printf 'nemesis123\\n' | su -s /bin/sh -c 'sudo -S -p NEMESIS_PROMPT id -un' nemesis && printf 'CHECK_SUDO_OK\\n'")
     if distro=='alpine' and _ANDROID_ABI=='armeabi-v7a':
         verify_command+=' && '+_ARM_CHECK
     verify = subprocess.run(args[:-3] + ["/bin/sh", "-c", verify_command], env=env,
