@@ -125,10 +125,10 @@ def _target_path(distro):
 
 def _is_ready(path, version):
     marker = path / ".nemesis-rootfs-ready"
-    shell = path / "bin/sh"
     try:
         parts = marker.read_text(encoding="utf-8").strip().rsplit(None, 1)
-        return len(parts) == 2 and parts[0] == version and (shell.is_file() or shell.is_symlink())
+        # Resolve guest-absolute links against the rootfs, not Android's /.
+        return len(parts) == 2 and parts[0] == version and _resumable_root(path)
     except OSError:
         return False
 
@@ -941,8 +941,7 @@ def install(distro):
                 if not offline.get("ok"):
                     _set_install_progress(distro,"packages",74,"Téléchargement hors-ligne indisponible : installation en ligne…")
             _bootstrap_tools(distro,staging,lambda phase,p,detail:_set_install_progress(distro,phase,p,detail))
-            shell=staging/"bin/sh"
-            if not (shell.is_file() or shell.is_symlink()) or not (staging/"etc").is_dir():
+            if not _resumable_root(staging):
                 raise ValueError("Rootfs invalide après extraction : /bin/sh ou /etc absent.")
             actual_size=_installed_size(staging)
             (staging/".nemesis-rootfs-ready").write_text("%s %d\n"%(spec["version"],actual_size),encoding="utf-8")
