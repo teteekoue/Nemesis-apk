@@ -1,4 +1,4 @@
-name: Android - tests et APK de base
+name: Android - APK React de test
 on:
   push:
     branches: ['feature/nemesis-react-android']
@@ -32,15 +32,30 @@ jobs:
         run: |
           npm ci
           node --test tests/*.test.js
-          npm run build
+          npm run build -- --base=/assets/ui/
+          mkdir -p ../app/build/generated/react-assets/ui
+          cp -r dist/. ../app/build/generated/react-assets/ui/
       - name: Tests de passerelle de développement
         run: python web-runtime/test_server.py -q
-      - name: Compiler l’APK Android existante
-        run: ./gradlew --no-daemon assembleDebug
-      - name: Conserver l’APK de référence (ancienne interface)
+      - name: Préparer la signature de test
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NEMESIS_SIGNING_KEYSTORE }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          umask 077
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nemesis.keystore"
+      - name: Compiler l’APK Android signée
+        env:
+          NEMESIS_KEYSTORE_PATH: ${{ runner.temp }}/nemesis.keystore
+          NEMESIS_KEYSTORE_PASSWORD: ${{ secrets.NEMESIS_SIGNING_PASSWORD }}
+        run: |
+          test -n "$NEMESIS_KEYSTORE_PASSWORD"
+          ./gradlew --no-daemon assembleRelease
+          sha256sum app/build/outputs/apk/release/*.apk
+      - name: Conserver l’APK de test
         uses: actions/upload-artifact@v4
         with:
-          name: nemesis-base-android-debug-ancienne-interface
-          path: app/build/outputs/apk/debug/*.apk
+          name: nemesis-react-android-test
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14

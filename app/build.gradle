@@ -16,19 +16,30 @@ if (nemesisAbiFilters.isEmpty() || !nemesisAbiFilters.every { supportedNemesisAb
 android {
     namespace 'com.nemesis.apk'
     compileSdk 34
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/react-assets')
     defaultConfig {
         applicationId 'com.nemesis.apk'
         minSdk 26
         targetSdk 28
         ndk { abiFilters(*nemesisAbiFilters) }
-        versionCode 22
-        versionName '0.1.0-beta.17.1'
+        versionCode 23
+        versionName '0.2.0-react-test.1'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     testBuildType project.findProperty('nemesisTestBuildType')?.toString() ?: 'debug'
+    signingConfigs {
+        if (System.getenv('NEMESIS_KEYSTORE_PATH')) {
+            reactTest {
+                storeFile file(System.getenv('NEMESIS_KEYSTORE_PATH'))
+                storePassword System.getenv('NEMESIS_KEYSTORE_PASSWORD')
+                keyAlias 'nemesis'
+                keyPassword System.getenv('NEMESIS_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         // Preserve the sideload update identity used by beta.9; this is not a production key.
-        release { signingConfig signingConfigs.debug }
+        release { signingConfig System.getenv('NEMESIS_KEYSTORE_PATH') ? signingConfigs.reactTest : signingConfigs.debug }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
@@ -50,6 +61,7 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     implementation project(':nemapi-embedded')
+    implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'com.github.mwiede:jsch:0.2.20'
     implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
     implementation 'io.noties.markwon:core:4.6.2'

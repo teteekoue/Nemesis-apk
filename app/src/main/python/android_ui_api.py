@@ -5,6 +5,8 @@ host must authenticate/isolate the UI origin and run blocking calls off the UI
 thread. Provider selection and sends remain native JobRunner responsibilities.
 """
 import json
+import base64, binascii, mimetypes, tempfile
+from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 import mobile_agent as store
 
@@ -47,6 +49,28 @@ def handle(path, body_json=''):
             data=json.loads(store.get_session(query.get('id',[''])[0]));data.pop('conversation_url',None)
             return json.dumps(data,ensure_ascii=False)
         if get and key=='projects':return store.project_list()
+        if get and key in ('files','file'):
+            pid=query.get('project',[''])[0];sid=query.get('session',[''])[0]
+            kind,ident=('project',pid) if pid else ('session',sid)
+            if not ident: raise ValueError('Espace requis.')
+            if key=='files':
+                rows=json.loads(store.library_files(kind,ident,store.volume_identity()))
+                return json.dumps({'files':[{'path':x['name'],'size':x['size']} for x in rows]},ensure_ascii=False)
+            name=query.get('path',[''])[0]
+            with tempfile.NamedTemporaryFile(prefix='ui-',dir=store._buffer_dir()) as target:
+                store._snapshot(kind,ident,name,target.name,store._active_environment(),4*1024*1024)
+                data=Path(target.name).read_bytes()
+            return json.dumps({'name':Path(name).name,'mime':mimetypes.guess_type(name)[0] or 'application/octet-stream','data':base64.b64encode(data).decode('ascii')},ensure_ascii=False)
+        if not get and key=='project/upload':
+            pid=body.get('project','');name=body.get('name','');encoded=body.get('data','')
+            if not isinstance(encoded,str) or len(encoded)>5600000:raise ValueError('Fichier trop volumineux.')
+            data=base64.b64decode(encoded,validate=True)
+            if not data or len(data)>4*1024*1024:raise ValueError('Fichier invalide.')
+            with tempfile.NamedTemporaryFile(prefix='ui-',dir=store._buffer_dir()) as target:
+                target.write(data);target.flush()
+                saved=store.library_import('project',pid,name,target.name,store.volume_identity())
+            return json.dumps({'ok':True,'name':saved},ensure_ascii=False)
+
         if not get and key=='create':return store.create_session(body.get('mode','agent'),body.get('project_id'))
         if not get and key=='delete':return store.delete_session(body.get('id',''))
         if not get and key=='project/create':return store.project_create(body.get('name',''),'code',body.get('instructions',''))
@@ -57,5 +81,5 @@ def handle(path, body_json=''):
         if not get and key=='environment/install':return store.environment_install(body.get('id',''))
         if get and key=='environment/progress':return store.environment_install_progress(query.get('id',[''])[0])
         raise ValueError('Fonction non disponible.')
-    except (ValueError,TypeError,json.JSONDecodeError):
+    except (ValueError,TypeError,json.JSONDecodeError,binascii.Error,OSError):
         return json.dumps({'ok':False,'error':'Requête invalide ou fonction non disponible.'},ensure_ascii=False)
