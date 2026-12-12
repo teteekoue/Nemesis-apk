@@ -24,6 +24,35 @@ a=s.index('\tcase PR_chmod:'); b=s.index('\n\tcase PR_chown:',a)
 chunk=s[a:b]
 chunk=chunk.replace('\t\trestart_syscall_after_seccomp(tracee);','\t\tprint_current_regs(tracee, 1, "NEMESIS_CHMOD_REWRITE");\n\t\trestart_syscall_after_seccomp(tracee);')
 s=s[:a]+chunk+s[b:]
+needle = "\tinstr_pointer = peek_reg(tracee, CURRENT, INSTR_POINTER);\n\tpoke_reg(tracee, INSTR_POINTER, instr_pointer - get_systrap_size(tracee));"
+replacement = """\tinstr_pointer = peek_reg(tracee, CURRENT, INSTR_POINTER);
+#if defined(ARCH_X86)
+\tif (get_sysnum(tracee, CURRENT) == PR_fchmodat) {
+\t\tunsigned char bytes[16] = {0};
+\t\tword_t sp = peek_reg(tracee, CURRENT, STACK_POINTER);
+\t\tint ok = read_data(tracee, bytes, instr_pointer - 8, sizeof(bytes));
+\t\tVERBOSE(tracee, 1, "NEMESIS_IP ip=%lx sp=%lx read=%d code=%02x%02x%02x%02x%02x%02x%02x%02x|%02x%02x%02x%02x%02x%02x%02x%02x stack=%lx,%lx,%lx,%lx",
+\t\t    instr_pointer, sp, ok, bytes[0],bytes[1],bytes[2],bytes[3],bytes[4],bytes[5],bytes[6],bytes[7],bytes[8],bytes[9],bytes[10],bytes[11],bytes[12],bytes[13],bytes[14],bytes[15],
+\t\t    peek_word(tracee, sp),peek_word(tracee, sp+4),peek_word(tracee, sp+8),peek_word(tracee, sp+12));
+\t}
+#endif
+\tpoke_reg(tracee, INSTR_POINTER, instr_pointer - get_systrap_size(tracee));"""
+assert needle in s
+s=s.replace(needle,replacement,1)
+needle="\tpush_specific_regs(tracee, false);\n}"
+replacement="""\tint pushed = push_specific_regs(tracee, false);
+#if defined(ARCH_X86)
+\tif (get_sysnum(tracee, CURRENT) == PR_fchmodat) {
+\t\tint fetched = fetch_regs(tracee);
+\t\tVERBOSE(tracee, 1, "NEMESIS_PUSH push=%d fetch=%d", pushed, fetched);
+\t\tprint_current_regs(tracee, 1, "NEMESIS_PUSHED_REGS");
+\t}
+#else
+\t(void) pushed;
+#endif
+}"""
+assert needle in s
+s=s.replace(needle,replacement,1)
 open(p,'w').write(s)
 PYCODE
 tar -xOf "$ROOT/third_party/sources/talloc-2.5.0.tar.gz" talloc-2.5.0/talloc.h > "$WORK/inc/talloc.h"
