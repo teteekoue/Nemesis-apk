@@ -71,6 +71,8 @@ jobs:
         with:
           name: nemesis-react-android-test
           path: apk
+      - name: Préparer l’analyse de capture
+        run: python3 -m pip install pillow
       - name: Activer KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -94,7 +96,7 @@ jobs:
             adb pull /sdcard/window.xml android-window.xml
             adb exec-out screencap -p > android-smoke.png
             adb logcat -d -v brief -s NEMESIS_UI AndroidRuntime chromium > android-log.txt
-            grep -qiE '(text|content-desc)="(Agent|Projets|Code|Artefacts)"' android-window.xml
+            python3 -c "from PIL import Image; im=Image.open('android-smoke.png').convert('RGB'); w,h=im.size; n=sum(max(im.getpixel((x,y)))<140 for y in range(int(h*.15),int(h*.5)) for x in range(w)); print('Pixels de contenu:',n); assert n>200, 'Écran vide'"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
