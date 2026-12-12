@@ -22,6 +22,7 @@ class Runtime32InstrumentedTest {
     private fun installAndVerify(distro:String){
         val m=module()
         val r=JSONObject(m.callAttr("environment_install",distro).toString())
+        println("NEMESIS_INSTALL_RESULT=$r")
         val log=JSONObject(m.callAttr("environment_install_log",distro).toString()).optString("log")
         println("NEMESIS_INSTALL_LOG_BEGIN\n$log\nNEMESIS_INSTALL_LOG_END")
         if (!r.optBoolean("success")) {
@@ -41,7 +42,7 @@ class Runtime32InstrumentedTest {
                 }
             } catch(e:Exception){println("NEMESIS_SYSCALL_DIAGNOSTIC_ERROR=$e")}
         }
-        assertTrue("Install failed: ${r.optString("error")}\n$log",r.optBoolean("success") && r.optBoolean("installed") && r.optBoolean("toolchain_ready"))
+        assertTrue("Install failed: $r\n$log",r.optBoolean("success") && r.optBoolean("installed") && r.optBoolean("toolchain_ready"))
         assertTrue(JSONObject(m.callAttr("environment_set",distro).toString()).optBoolean("success"))
         val command="set -e; python3 -c 'import sqlite3,hashlib; print(42)'; node -e 'console.log(49)'; npm --version; git --version; printf 'nemesis123\\n' | su -s /bin/sh -c 'sudo -S -p NEMESIS_PROMPT id -un' nemesis"
         val check=JSONObject(Python.getInstance().getModule("json").callAttr("dumps",m.callAttr("_execute_bash",command,120,null)).toString())
