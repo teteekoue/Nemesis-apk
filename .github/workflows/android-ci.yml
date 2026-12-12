@@ -205,7 +205,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | grep -F 'system-images;android-27;google_apis;arm64-v8a'
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name nemesis-arm --package 'system-images;android-27;google_apis;arm64-v8a'
           "$ARM_EMULATOR" -list-avds | grep -Fx nemesis-arm
-          "$ARM_EMULATOR" -avd nemesis-arm -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -accel off > emulator-arm.log 2>&1 &
+          "$ARM_EMULATOR" -avd nemesis-arm -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -accel off -qemu -machine virt > emulator-arm.log 2>&1 &
           EMU_PID=$!
           trap 'kill "$EMU_PID" 2>/dev/null || true' EXIT
           timeout 180 bash -c 'until adb get-state 2>/dev/null | grep -q device; do kill -0 "$1" 2>/dev/null || { cat emulator-arm.log; exit 1; }; sleep 5; done' _ "$EMU_PID"

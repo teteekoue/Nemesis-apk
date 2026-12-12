@@ -36,6 +36,16 @@ replacement = """\tinstr_pointer = peek_reg(tracee, CURRENT, INSTR_POINTER);
 \t\t    peek_word(tracee, sp),peek_word(tracee, sp+4),peek_word(tracee, sp+8),peek_word(tracee, sp+12));
 \t}
 #endif
+#if defined(ARCH_X86)
+\t/* Linux i386 compat SYSCALL (0f 05) takes argument 2 in EBP,
+\t * not ECX; the kernel populates ECX from EBP in ptrace regs.
+\t * This diagnostic patch does not yet handle changed argument 6. */
+\tunsigned char opcode[2] = {0};
+\tif (read_data(tracee, opcode, instr_pointer - 2, 2) == 0
+\t    && opcode[0] == 0x0f && opcode[1] == 0x05) {
+\t\ttracee->_regs[CURRENT].ebp = peek_reg(tracee, CURRENT, SYSARG_2);
+\t}
+#endif
 \tpoke_reg(tracee, INSTR_POINTER, instr_pointer - get_systrap_size(tracee));"""
 assert needle in s
 s=s.replace(needle,replacement,1)
