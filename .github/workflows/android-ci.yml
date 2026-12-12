@@ -1,5 +1,7 @@
 name: Android - tests et APK de base
 on:
+  push:
+    branches: ['feature/nemesis-react-android']
   workflow_dispatch:
 permissions:
   contents: read
