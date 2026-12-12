@@ -39,3 +39,27 @@ reproductible et tester le correctif réel avant de modifier les binaires.
 Le journal de vérification ARM inclut des marqueurs distincts sudo, Python et
 Node. Les erreurs ne sont pas ignorées et une installation échouée n'est pas
 signalée comme terminée. Les fichiers de staging sont conservés.
+
+## Réduction du problème x86 (essai isolé)
+
+L'instrumentation a observé deux chemins de relance : `int 0x80`, et `0f 05`
+(SYSCALL compatibilité i386 sur noyau x86_64). Dans ce second cas la trace
+montre les registres attendus après PTRACE_SETREGS, mais le noyau reçoit
+l'ancien argument 2 : l'ABI de cette instruction passe cet argument en EBP.
+La recette expérimentale `scripts/rebuild-proot-x86.sh` place l'argument 2
+en EBP et restaure l'argument 6 à l'arrêt ptrace d'entrée, sans écraser la
+pile du guest. Cela ne modifie pas les binaires de l'application principale.
+Des répétitions Alpine x86 ont réussi, mais la validation multi-appareils et
+les appels à six arguments restent à compléter.
+
+Sur Debian, l'essai supplémentaire `--link2symlink` permet d'avancer au-delà
+d'un refus de création de liens durs ; il n'est activé que dans les APK
+expérimentales de CI. L'installation s'est ensuite arrêtée sur les modes de
+`/etc/sudoers.d/README`, corrigés dans le bootstrap. Une vérification de
+rootfs respectant les liens absolus du guest a aussi été ajoutée et testée.
+Ces observations ne suffisent pas à conclure que Debian est fonctionnel.
+
+L'émulateur Android 37 a abandonné l'émulation ARM64 sur hôte x86. Le job ARM
+essaie maintenant la version officielle 34.2.2 (archive contrôlée par SHA-256)
+et une machine QEMU `virt` ; aucun test ARM réussi n'est encore confirmé. La
+compatibilité ARMv7 physique et le code 139 initial restent non démontrés.
