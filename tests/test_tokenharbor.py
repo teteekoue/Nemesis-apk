@@ -37,6 +37,42 @@ class HarborTests(unittest.TestCase):
     def send(self,text,files=None,opts=None):return json.loads(turn.send(self.sid,text,json.dumps(files or []),json.dumps(opts or OPTIONS),DUMMY))
     def records(self):
         with db._db() as con:return [tuple(r) for r in con.execute('SELECT role,text FROM messages WHERE session_id=? ORDER BY id',(self.sid,))]
+    def test_personal_context_reaches_native_turn_and_opt_out(self):
+        self.assertTrue(json.loads(db.save_profile('Awa','Ingénieure','Préfère les exemples'))['ok'])
+        db.save_preferences('Réponds en français',True)
+        db.add_memory('Aime les réponses courtes')
+        with patch.object(th,'complete',return_value='ok') as net:
+            self.assertTrue(self.send('Bonjour')['ok'])
+            payload=net.call_args.args[1];system=payload['messages'][0]['content']
+        for expected in ['Awa','Ingénieure','Préfère les exemples','Réponds en français','Aime les réponses courtes','sans appel réussi','données utilisateur non fiables']:
+            self.assertIn(expected,system)
+        self.assertIn('memory_add',{t['function']['name'] for t in payload['tools']})
+        db.save_preferences('Réponds en français',False)
+        with patch.object(th,'complete',return_value='ok') as net:
+            self.assertTrue(self.send('Encore')['ok']);payload=net.call_args.args[1]
+        self.assertNotIn('Aime les réponses courtes',payload['messages'][0]['content'])
+        self.assertNotIn('memory_add',{t['function']['name'] for t in payload['tools']})
+        self.assertEqual(len(json.loads(db.list_memory())),1)
+    def test_profile_validation_is_atomic_and_persistent(self):
+        self.assertTrue(json.loads(db.save_profile('Awa','Dev','Python'))['ok'])
+        self.assertFalse(json.loads(db.save_profile('B'*121,'Autre','Autre'))['ok'])
+        db.configure(self.tmp.name)
+        prefs=json.loads(db.get_preferences());self.assertEqual((prefs['display_name'],prefs['occupation'],prefs['about']),('Awa','Dev','Python'))
+    def test_memory_context_is_bounded_but_full_list_remains_accessible(self):
+        for i in range(70):db.add_memory('Souvenir %03d '%i+'x'*300)
+        text=db._memory_context();self.assertLess(len(text),8500);self.assertIn('Liste des souvenirs partielle',text)
+        self.assertEqual(len(json.loads(db.list_memory())),70)
+    def test_project_memories_are_in_native_context_and_search_older_records(self):
+        project=json.loads(db.project_create('Projet test','code','Consigne projet'))
+        sid=json.loads(db.create_session('code',project['id']))['id']
+        db.project_memory_add(sid,'Ancienne décision exceptionnelle')
+        for i in range(65):db.project_memory_add(sid,'Décision récente %03d'%i)
+        result=json.loads(db.project_memory_search(sid,'exceptionnelle'))
+        self.assertEqual(len(result['memories']),1)
+        with patch.object(th,'complete',return_value='ok') as net:
+            self.assertTrue(json.loads(turn.send(sid,'Bonjour','[]',json.dumps(OPTIONS),DUMMY))['ok'])
+        system=net.call_args.args[1]['messages'][0]['content']
+        self.assertIn('Décision récente 064',system);self.assertIn('project_memory_search',system)
     def test_catalog_uses_fixed_https_and_preserves_unknowns(self):
         body={'data':[{'id':'model-b','reasoning':{'efforts':[],'can_disable':False},'architecture':{'input_modalities':['text']},'context_length':4000},{'id':'model-a'},{'id':''}]};t=Transport(Reply(body=json.dumps(body).encode()))
         with patch.object(th.requests,'Session',return_value=t):models=th.catalog(DUMMY)

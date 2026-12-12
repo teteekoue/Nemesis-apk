@@ -9,3 +9,5 @@ __pycache__/
 *.pyc
 
 .kotlin/
+web-ui/node_modules/
+web-ui/dist/
