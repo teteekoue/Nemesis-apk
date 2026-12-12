@@ -210,6 +210,8 @@ jobs:
           trap 'kill "$EMU_PID" 2>/dev/null || true' EXIT
           timeout 180 bash -c 'until adb get-state 2>/dev/null | grep -q device; do kill -0 "$1" 2>/dev/null || { cat emulator-arm.log; exit 1; }; sleep 5; done' _ "$EMU_PID"
           timeout 1800 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          adb shell getprop ro.product.cpu.abilist
+          adb shell getprop ro.product.cpu.abilist32
           adb install app/build/outputs/apk/debug/app-debug.apk
           adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb shell am instrument -w -r -e class 'com.nemesis.apk.Runtime32InstrumentedTest#alpine32' com.nemesis.apk.test.test/androidx.test.runner.AndroidJUnitRunner | tee runtime-armv7-alpine.txt

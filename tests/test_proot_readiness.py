@@ -16,6 +16,15 @@ class RootfsReadinessTests(unittest.TestCase):
             self.assertFalse(runtime._is_ready(p,'other'))
             (p/'usr/bin/dash').unlink()
             self.assertFalse(runtime._is_ready(p,'v1'))
+    def test_mark_preserves_version_with_spaces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); (p/'etc').mkdir(); (p/'bin').mkdir()
+            (p/'bin/sh').write_text('shell')
+            (p/'.nemesis-rootfs-ready').write_text('13 (Trixie) 1\n')
+            runtime._mark_toolchain_ready(p)
+            self.assertTrue(runtime._is_ready(p,'13 (Trixie)'))
+            self.assertTrue(runtime._toolchain_ready(p))
+
     def test_link_escape_is_never_ready(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp); (p/'etc').mkdir(); (p/'bin').mkdir()

@@ -176,9 +176,9 @@ def _mark_toolchain_ready(path):
     (Path(path) / ".nemesis-toolchain-v3").write_text("3\n", encoding="ascii")
     marker = Path(path) / ".nemesis-rootfs-ready"
     try:
-        version = marker.read_text(encoding="utf-8").strip().split()[0]
+        version, _ = marker.read_text(encoding="utf-8").strip().rsplit(None, 1)
         marker.write_text("%s %d\n" % (version, _installed_size(path)), encoding="utf-8")
-    except (OSError, IndexError): pass
+    except (OSError, ValueError): pass
 
 
 def _resumable_root(path):
