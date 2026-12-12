@@ -70,7 +70,7 @@ class AutomationExecutionService:Service(){
         if(Build.VERSION.SDK_INT>=26)getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL,"Automatisations NEMESIS",NotificationManager.IMPORTANCE_DEFAULT))
     }
     private fun notification(title:String,text:String,session:String?,ongoing:Boolean):Notification{
-        val open=Intent(this,MainActivity::class.java).apply{session?.let{putExtra(EXTRA_SESSION,it)};addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)}
+        val open=Intent(this,ReactActivity::class.java).apply{session?.let{putExtra(EXTRA_SESSION,it)};addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)}
         val pi=PendingIntent.getActivity(this,session?.hashCode()?:4301,open,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle(title).setContentText(text).setOngoing(ongoing).setAutoCancel(!ongoing).setContentIntent(pi).build()
     }

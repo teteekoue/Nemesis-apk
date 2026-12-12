@@ -27,7 +27,7 @@ class NemesisService : Service() {
         } else if(!promoted) {
             val manager=getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel("nemesis_work","Tâche en arrière-plan",NotificationManager.IMPORTANCE_LOW))
-            val open=Intent(this,MainActivity::class.java).putExtra(AutomationExecutionService.EXTRA_SESSION,id)
+            val open=Intent(this,ReactActivity::class.java).putExtra(AutomationExecutionService.EXTRA_SESSION,id)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val pi=PendingIntent.getActivity(this,4103,open,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val n=Notification.Builder(this,"nemesis_work").setSmallIcon(android.R.drawable.stat_notify_sync)

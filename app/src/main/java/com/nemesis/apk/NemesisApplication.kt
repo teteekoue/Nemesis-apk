@@ -32,7 +32,7 @@ class NemesisApplication : Application(), Application.ActivityLifecycleCallbacks
                 nm.createNotificationChannel(NotificationChannel("nemesis_alerts", "Alertes DeepSeek", NotificationManager.IMPORTANCE_HIGH))
                 val pi = PendingIntent.getActivity(
                     this, 2,
-                    Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    Intent(this, ReactActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 val alert = Notification.Builder(this, "nemesis_alerts")

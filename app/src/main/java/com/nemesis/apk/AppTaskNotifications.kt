@@ -19,7 +19,7 @@ object AppTaskNotifications {
         try {
             val manager=context.getSystemService(NotificationManager::class.java)
             if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(CHANNEL,"Réponses NEMESIS",NotificationManager.IMPORTANCE_DEFAULT))
-            val open=Intent(context,MainActivity::class.java).putExtra(AutomationExecutionService.EXTRA_SESSION,sessionId).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val open=Intent(context,ReactActivity::class.java).putExtra(AutomationExecutionService.EXTRA_SESSION,sessionId).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val pi=PendingIntent.getActivity(context,sessionId.hashCode(),open,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val title=if(success)"NEMESIS a terminé" else "NEMESIS a rencontré un problème"
             val text=if(success)"Votre réponse est prête. Touchez pour ouvrir la discussion." else "La tâche n’a pas abouti. Touchez pour vérifier la discussion."
