@@ -27,7 +27,7 @@ class Runtime32InstrumentedTest {
         assertTrue("Install failed: ${r.optString("error")}\n$log",r.optBoolean("success") && r.optBoolean("installed") && r.optBoolean("toolchain_ready"))
         assertTrue(JSONObject(m.callAttr("environment_set",distro).toString()).optBoolean("success"))
         val command="set -e; python3 -c 'import sqlite3,hashlib; print(42)'; node -e 'console.log(49)'; npm --version; git --version; printf 'nemesis123\\n' | su -s /bin/sh -c 'sudo -S -p NEMESIS_PROMPT id -un' nemesis"
-        val check=JSONObject(m.callAttr("_execute_bash",command,120,null).toString())
+        val check=JSONObject(Python.getInstance().getModule("json").callAttr("dumps",m.callAttr("_execute_bash",command,120,null)).toString())
         println("NEMESIS_COMMAND_CHECK=$check")
         assertTrue("Command failed: $check",check.optBoolean("success"))
         val output=check.optString("output")

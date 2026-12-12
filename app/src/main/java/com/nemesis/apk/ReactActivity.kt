@@ -166,6 +166,7 @@ class ReactActivity : Activity() {
                 try{if(body?.optString("id").orEmpty()!="NemApi")InferenceStore.choose(this,body?.optString("id").orEmpty());respond(JSONObject().put("ok",true))}catch(_:Exception){fail()};return@addWebMessageListener
             }
             if(path=="send"){
+                if(EnvironmentJobs.installing.get()){respond(JSONObject().put("ok",false).put("not_submitted",true).put("error","Attendez la fin de l’installation Linux."));return@addWebMessageListener}
                 val sid=body?.optString("id").orEmpty();val text=body?.optString("text").orEmpty()
                 if(sid.isBlank()||text.isBlank()){respond(JSONObject().put("ok",false).put("not_submitted",true).put("error","Message invalide."));return@addWebMessageListener}
                 val selected=body?.optJSONArray("attachments") ?: JSONArray();val items=JSONArray()
