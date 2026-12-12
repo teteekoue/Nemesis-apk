@@ -184,12 +184,12 @@ jobs:
           cp -r dist/. ../app/build/generated/react-assets/ui/
       - name: Compiler application et instrumentation ARMv7
         run: ./gradlew --no-daemon -PnemesisAbis=armeabi-v7a assembleDebug assembleDebugAndroidTest
-      - name: Installer et vérifier Alpine sur Android 8.1 ARMv7 émulé
+      - name: Installer et vérifier Alpine sur Android 8.1 ARM 64 bits émulé (processus ARMv7 32 bits)
         run: |
           set -o pipefail
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'system-images;android-27;google_apis;armeabi-v7a' 'emulator' || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | grep -F 'system-images;android-27;google_apis;armeabi-v7a'
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name nemesis-arm --package 'system-images;android-27;google_apis;armeabi-v7a'
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'system-images;android-27;google_apis;arm64-v8a' 'emulator' || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | grep -F 'system-images;android-27;google_apis;arm64-v8a'
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name nemesis-arm --package 'system-images;android-27;google_apis;arm64-v8a'
           "$ANDROID_HOME/emulator/emulator" -avd nemesis-arm -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -accel off > emulator-arm.log 2>&1 &
           EMU_PID=$!
           trap 'kill "$EMU_PID" 2>/dev/null || true' EXIT
