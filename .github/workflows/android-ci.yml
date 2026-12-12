@@ -51,7 +51,7 @@ jobs:
           NEMESIS_KEYSTORE_PASSWORD: ${{ secrets.NEMESIS_SIGNING_PASSWORD }}
         run: |
           test -n "$NEMESIS_KEYSTORE_PASSWORD"
-          keytool -list -keystore "$NEMESIS_KEYSTORE_PATH" -storepass:env NEMESIS_KEYSTORE_PASSWORD -alias nemesis | grep -E "SHA1:|SHA256:"
+          keytool -list -v -keystore "$NEMESIS_KEYSTORE_PATH" -storepass:env NEMESIS_KEYSTORE_PASSWORD -alias nemesis | grep -E "SHA1:|SHA256:"
           ./gradlew --no-daemon assembleRelease
           sha256sum app/build/outputs/apk/release/*.apk
       - name: Conserver l’APK de test
