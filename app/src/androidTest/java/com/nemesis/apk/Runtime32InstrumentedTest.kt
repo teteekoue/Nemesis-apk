@@ -55,6 +55,14 @@ class Runtime32InstrumentedTest {
         val stressResult=JSONObject(Python.getInstance().getModule("json").callAttr("dumps",m.callAttr("_execute_bash",stress,300,null)).toString())
         println("NEMESIS_STRESS_RESULT=$stressResult")
         assertTrue("Repeated chmod/chown/symlink failed: $stressResult",stressResult.optBoolean("success") && stressResult.optString("output").contains("NEMESIS_STRESS_OK"))
+        if (AgentRuntimeBootstrap.processAbi() == "x86") {
+            // i386 epoll_wait may be rewritten as epoll_pwait: the sixth
+            // argument must be reset despite deliberately dirty spare registers.
+            val syscallTest = "python3 -c 'import ctypes; c=ctypes.CDLL(None,use_errno=True); fd=c.syscall(329,0); assert fd>=0,(fd,ctypes.get_errno()); event=ctypes.create_string_buffer(32); r=c.syscall(256,fd,ctypes.byref(event),1,0,305419896,305419896); assert r==0,(r,ctypes.get_errno()); print(\"NEMESIS_EPOLL_OK\")'"
+            val syscallResult=JSONObject(Python.getInstance().getModule("json").callAttr("dumps",m.callAttr("_execute_bash",syscallTest,120,null)).toString())
+            println("NEMESIS_EPOLL_RESULT=$syscallResult")
+            assertTrue("i386 epoll syscall failed: $syscallResult",syscallResult.optBoolean("success") && syscallResult.optString("output").contains("NEMESIS_EPOLL_OK"))
+        }
     }
     @Test fun alpine32(){installAndVerify("alpine")}
     @Test fun debian32(){installAndVerify("debian")}
