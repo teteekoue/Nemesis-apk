@@ -151,14 +151,19 @@ jobs:
             set -o pipefail
             adb install app/build/outputs/apk/debug/app-debug.apk
             adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb logcat -G 16M || true
+            adb logcat -c
             adb shell am instrument -w -r -e class 'com.nemesis.apk.Runtime32InstrumentedTest#${{ matrix.distro }}32' com.nemesis.apk.test.test/androidx.test.runner.AndroidJUnitRunner | tee runtime-${{ matrix.distro }}.txt
+            adb logcat -d -v brief > runtime-${{ matrix.distro }}-logcat.txt
             grep -q 'OK (1 test)' runtime-${{ matrix.distro }}.txt
       - name: Sauvegarder les diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: runtime-32-${{ matrix.distro }}
-          path: runtime-${{ matrix.distro }}.txt
+          path: |
+            runtime-${{ matrix.distro }}.txt
+            runtime-${{ matrix.distro }}-logcat.txt
           if-no-files-found: ignore
   android-runtime-armv7:
     runs-on: ubuntu-latest

@@ -29,7 +29,11 @@ class Runtime32InstrumentedTest {
                 val rt=Python.getInstance().getModule("proot_runtime")
                 val stage=rt.callAttr("_target_path",distro).toString()+".installing"
                 val detail=rt.callAttr("_run_guest",stage,"cd /tmp; echo diagnostic > nemesis-debug; chmod 0644 nemesis-debug; rm -f nemesis-debug",120,"syscall-diagnostic",null,null,emptyList<String>(),distro,5)
-                println("NEMESIS_SYSCALL_DIAGNOSTIC_BEGIN\n$detail\nNEMESIS_SYSCALL_DIAGNOSTIC_END")
+                val json=Python.getInstance().getModule("json").callAttr("dumps",detail).toString()
+                val output=org.json.JSONArray(json).getString(1)
+                println("NEMESIS_SYSCALL_DIAGNOSTIC_BEGIN")
+                output.lineSequence().forEach { println(it) }
+                println("NEMESIS_SYSCALL_DIAGNOSTIC_END")
             } catch(e:Exception){println("NEMESIS_SYSCALL_DIAGNOSTIC_ERROR=$e")}
         }
         assertTrue("Install failed: ${r.optString("error")}\n$log",r.optBoolean("success") && r.optBoolean("installed") && r.optBoolean("toolchain_ready"))
