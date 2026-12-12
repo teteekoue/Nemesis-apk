@@ -924,6 +924,8 @@ def install(distro):
             # inutile de lancer l'installation des paquets, on s'arrête ici avec
             # le nom exact de la primitive fautive.
             broken=[name for name in ("write","read","chmod","rename") if selftest.get(name)=="fail"]
+            if selftest.get("error") or selftest.get("exit_code") not in (0, None):
+                broken.append("auto-test interrompu")
             if broken:
                 raise RuntimeError(
                     "PRoot ne peut pas exécuter le guest sur cet appareil : primitive(s) en échec : %s. "

@@ -160,3 +160,49 @@ jobs:
           name: runtime-32-${{ matrix.distro }}
           path: runtime-${{ matrix.distro }}.txt
           if-no-files-found: ignore
+  android-runtime-armv7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Construire l’interface React
+        working-directory: web-ui
+        run: |
+          npm ci
+          npm run build -- --base=/assets/ui/
+          mkdir -p ../app/build/generated/react-assets/ui
+          cp -r dist/. ../app/build/generated/react-assets/ui/
+      - name: Compiler application et instrumentation ARMv7
+        run: ./gradlew --no-daemon -PnemesisAbis=armeabi-v7a assembleDebug assembleDebugAndroidTest
+      - name: Installer et vérifier Alpine sur Android 8.1 ARMv7 émulé
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 27
+          arch: armeabi-v7a
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -accel off
+          emulator-boot-timeout: 1800
+          script: |
+            set -o pipefail
+            adb install app/build/outputs/apk/debug/app-debug.apk
+            adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r -e class 'com.nemesis.apk.Runtime32InstrumentedTest#alpine32' com.nemesis.apk.test.test/androidx.test.runner.AndroidJUnitRunner | tee runtime-armv7-alpine.txt
+            grep -q 'OK (1 test)' runtime-armv7-alpine.txt
+      - name: Sauvegarder les diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-armv7-alpine
+          path: runtime-armv7-alpine.txt
+          if-no-files-found: ignore
