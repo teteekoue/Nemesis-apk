@@ -51,7 +51,7 @@ class Runtime32InstrumentedTest {
         val output=check.optString("output")
         assertTrue(output,output.contains("42") && output.contains("49") && output.contains("root"))
         // Repeated applet invocations expose intermittent seccomp argument corruption.
-        val stress="set -eu; d=\$(mktemp -d); trap 'rm -rf \"\$d\"' EXIT; i=0; while [ \"\$i\" -lt 40 ]; do echo x > \"\$d/f\"; chmod 0644 \"\$d/f\"; chown 0:0 \"\$d/f\"; ln -s f \"\$d/l\"; rm \"\$d/l\"; i=\$((i+1)); done; echo NEMESIS_STRESS_OK"
+        val stress="set -eu; d=\$(mktemp -d); trap 'rm -rf \"\$d\"' EXIT; i=0; while [ \"\$i\" -lt 40 ]; do echo x > \"\$d/f\"; chmod 0644 \"\$d/f\"; chown 0:0 \"\$d/f\"; ln -s f \"\$d/l\"; rm \"\$d/l\"; i=\$((i+1)); done; ln \"\$d/f\" \"\$d/h\"; echo hardlink > \"\$d/h\"; grep -q hardlink \"\$d/f\"; rm \"\$d/f\"; grep -q hardlink \"\$d/h\"; echo NEMESIS_STRESS_OK"
         val stressResult=JSONObject(Python.getInstance().getModule("json").callAttr("dumps",m.callAttr("_execute_bash",stress,300,null)).toString())
         println("NEMESIS_STRESS_RESULT=$stressResult")
         assertTrue("Repeated chmod/chown/symlink failed: $stressResult",stressResult.optBoolean("success") && stressResult.optString("output").contains("NEMESIS_STRESS_OK"))
