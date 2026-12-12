@@ -36,6 +36,18 @@ def handle(path, body_json=''):
         body=json.loads(body_json) if body_json else None
         if body is not None and not isinstance(body,dict):raise ValueError('Requête invalide.')
         get=body is None
+        if get and key=='artifacts':
+            with store._db() as db:
+                rows=db.execute("SELECT a.id,a.session_id,a.tool_id,a.path,a.title,a.created,s.title AS conversation_title,s.project_id,m.text AS tool_text FROM published_artifacts a JOIN sessions s ON s.id=a.session_id JOIN messages m ON m.id=a.tool_id AND m.session_id=a.session_id ORDER BY a.created DESC").fetchall()
+            items=[]
+            for row in rows:
+                item=dict(row)
+                try:
+                    tool=json.loads(item.pop('tool_text'))
+                    if tool.get('name')!='publish_artifact' or tool.get('result',{}).get('success') is not True or tool['result'].get('artifact_id')!=item['id']:continue
+                    item['available']=True;items.append(item)
+                except (ValueError,TypeError,KeyError):continue
+            return json.dumps(items,ensure_ascii=False)
         if get and key=='preferences':return store.get_preferences()
         if not get and key=='preferences':return json.dumps(_preferences(body),ensure_ascii=False)
         if get and key=='memory':return store.list_memory()

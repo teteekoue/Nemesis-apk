@@ -102,7 +102,11 @@ class MainActivity : Activity() {
         if(id!=null){drafts[id]=saved?.getString("draft").orEmpty();showChat(id)}else{
             val mode=saved?.getString("draftMode")?:"work";val project=saved?.getString("draftProject");drafts[draftKey(mode,project)]=saved?.getString("draft").orEmpty();showHome(mode,project)
         }
-        if(intent?.getStringExtra("native_screen")=="environments") showExecutionEnvironments()
+        when(intent?.getStringExtra("native_screen")) {
+            "environments" -> showExecutionEnvironments()
+            "connectors" -> showConnectors()
+            "skills" -> showSkills()
+        }
         try { py.callAttr("automation_reschedule_all") } catch (_:Exception) { }
 
     }

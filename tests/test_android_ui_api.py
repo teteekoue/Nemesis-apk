@@ -25,6 +25,20 @@ class AndroidUiApiTests(unittest.TestCase):
             self.assertFalse(self.call(path)['ok'])
         self.call('preferences',{'memory_enabled':False})
         self.assertFalse(self.call('memory/add',{'content':'secret'})['ok'])
+    def test_published_artifact_requires_finished_matching_tool(self):
+        sid=self.call('create',{'mode':'code'})['id']
+        def snapshot(kind,key,name,dest,env,cap):
+            if name!='rapport.md':raise ValueError('Fichier absent')
+            from pathlib import Path
+            Path(dest).write_text('# Test',encoding='utf8')
+        with patch.object(m,'_snapshot',side_effect=snapshot):
+            self.assertFalse(m._perform_tool('publish_artifact',{'path':'rapport.md','title':'Rapport'},sid)['success'])
+            mid=m._tool_start(sid,'publish_artifact',{'path':'rapport.md','title':'Rapport'})
+            result=m._perform_tool('publish_artifact',{'path':'rapport.md','title':'Rapport'},sid)
+            self.assertTrue(result['success']);self.assertEqual(self.call('artifacts'),[])
+            m._tool_finish(mid,'publish_artifact',{'path':'rapport.md','title':'Rapport'},result)
+            items=self.call('artifacts');self.assertEqual(len(items),1);self.assertEqual(items[0]['tool_id'],mid)
+            self.assertFalse(m._perform_tool('publish_artifact',{'path':'../secret','title':'Secret'},sid)['success'])
     def test_environment_calls_native_functions_not_host_shell(self):
         with patch.object(m,'environment_install',return_value='{"success":true}') as install:
             self.assertTrue(self.call('environment/install',{'id':'alpine'})['success']);install.assert_called_once_with('alpine')

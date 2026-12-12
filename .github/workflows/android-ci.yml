@@ -59,3 +59,45 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
+  android-smoke:
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: nemesis-react-android-test
+          path: apk
+      - name: Activer KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Tester le lancement sur Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb shell svc wifi disable || true
+            adb install apk/*.apk
+            adb shell am start -n com.nemesis.apk/.ReactActivity
+            sleep 30
+            adb shell pidof com.nemesis.apk
+            adb shell dumpsys activity activities | grep -E 'ReactActivity|mResumedActivity' > android-activity.txt
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml android-window.xml
+            grep -qiE 'Agent|NEMESIS|Projets' android-window.xml
+            adb exec-out screencap -p > android-smoke.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-smoke-diagnostics
+          path: |
+            android-activity.txt
+            android-window.xml
+            android-smoke.png
+          if-no-files-found: ignore

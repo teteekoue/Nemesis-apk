@@ -40,8 +40,13 @@ class ReactActivity : Activity() {
         web.webViewClient=object:WebViewClient(){
             override fun shouldInterceptRequest(view:WebView,request:WebResourceRequest):WebResourceResponse {
                 val u=request.url
-                if(u.scheme=="https" && u.host=="appassets.androidplatform.net" && u.path.orEmpty().startsWith("/assets/ui/"))
-                    return loader.shouldInterceptRequest(u) ?: denied()
+                if(u.scheme=="https" && u.host=="appassets.androidplatform.net" && u.path.orEmpty().startsWith("/assets/ui/")) {
+                    val response=loader.shouldInterceptRequest(u) ?: return denied()
+                    if(u.path.orEmpty().endsWith("/index.html")) response.responseHeaders=mapOf(
+                        "Content-Security-Policy" to "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'self' data: blob:; form-action 'none'",
+                        "X-Content-Type-Options" to "nosniff")
+                    return response
+                }
                 return denied()
             }
             override fun shouldOverrideUrlLoading(view:WebView,request:WebResourceRequest):Boolean {
@@ -66,9 +71,9 @@ class ReactActivity : Activity() {
             val id=req.optInt("id",-1);val path=req.optString("path");val body=req.optJSONObject("body")
             fun respond(value:Any){runOnUiThread{try{reply.postMessage(JSONObject().put("id",id).put("data",value).toString())}catch(_:Exception){}}}
             fun fail(){runOnUiThread{try{reply.postMessage(JSONObject().put("id",id).put("transportError","Fonction indisponible ou erreur interne.").toString())}catch(_:Exception){}}}
-            if(path=="native/inference" || path=="native/environments"){
+            if(path=="native/inference" || path=="native/environments" || path=="native/connectors" || path=="native/skills"){
                 if(path=="native/inference")startActivity(Intent(this,InferenceActivity::class.java))
-                else startActivity(Intent(this,MainActivity::class.java).putExtra("native_screen","environments"))
+                else startActivity(Intent(this,MainActivity::class.java).putExtra("native_screen",path.substringAfter("native/")))
                 respond(JSONObject().put("ok",true));return@addWebMessageListener
             }
             if(path=="model/select"){
@@ -87,7 +92,6 @@ class ReactActivity : Activity() {
                     val result:Any=when(path){
                         "config"->{val eng=InferenceStore.engine(this);val model=InferenceStore.selected(this);val models=if(eng==InferenceStore.NEM)JSONArray().put(JSONObject().put("id","NemApi")) else InferenceStore.models(this)
                             JSONObject().put("engine",if(eng==InferenceStore.NEM)"NemApi" else if(eng==InferenceStore.TH)"TokenHarbor" else "Désactivé").put("key_configured",eng==InferenceStore.NEM || (eng==InferenceStore.TH && InferenceStore.hasKey(this) && model.isNotBlank())).put("models",models).put("selected_model",if(eng==InferenceStore.NEM)"NemApi" else model)}
-                        "artifacts"->JSONArray()
                         else->{val data=Python.getInstance().getModule("android_ui_api").callAttr("handle",path,body?.toString() ?: "").toString();when(data.trim().firstOrNull()){'['->JSONArray(data);else->JSONObject(data)}}
                     };respond(result)
                 }catch(_:Exception){fail()}

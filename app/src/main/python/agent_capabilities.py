@@ -21,6 +21,7 @@ AUTO = {'automation_'+n for n in ('now','list','schedule','cancel','pause','resu
 FILES = {'list_dir','glob','grep','read_file','write_file','append','edit'}
 GOOGLE = {'google_drive_search','google_drive_read','google_doc_create','google_sheet_create'}
 SPECS = {
+    'publish_artifact': fn('Publie un fichier final déjà créé dans le workspace pour que l’utilisateur puisse l’ouvrir. path est relatif au workspace. Ne publie jamais de secret.', 'path title'),
     'read_lines':fn('Lit une plage de lignes numérotées d’un fichier texte ; start commence à 1.','path','start count',start='integer',count='integer'),
     'analyze_csv':fn('Compte les lignes et les valeurs manquantes ; calcule les sommes des colonnes numériques. En-tête requis.','path','delimiter',delimiter=(',',';','\t')),
     'create_pdf':fn('Crée un vrai PDF paginé dans le workspace et vérifie son ouverture. filename : nom simple .pdf ; title : titre ; paragraphs : texte du document. Retourne chemin, taille et pages. Ne remplace pas un fichier existant.','filename title paragraphs',paragraphs={'type':'array','items':{'type':'string'}}),
@@ -81,7 +82,7 @@ def inventory(mode, *, local, ssh, public, memory, project, google, mcp, sandbox
         names |= {'runtime_info','skill_list','skill_read','web_search','web_fetch','todo'}
         if local or (ssh and not public):
             names |= FILES | {'bash','read_lines','analyze_csv','create_document','create_spreadsheet','create_pdf'}
-            if not public: names |= {'delete_file','download_file','skill_install'}
+            if not public: names |= {'delete_file','download_file','skill_install','publish_artifact'}
             if mode=='code':
                 names |= {'check_syntax','code_outline','diff_files','run_sql_tests'}
                 if public and local and sandbox_python:names.add('run_python_tests')

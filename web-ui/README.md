@@ -13,4 +13,4 @@ Les discussions, projets, mémoire et profil de l'aperçu sont stockés par le s
 
 Les logos de marques sont des représentations obtenues via les collections Iconify `logos`, `thesvg-color` et `selfhst`, ou Simple Icons (`public/plugins/`). Les marques appartiennent à leurs propriétaires ; leur présence n'indique ni affiliation ni connecteur opérationnel. Avant distribution, vérifier les licences des collections et les règles d'utilisation de chaque marque.
 
-Le workflow Android temporaire `android-ci.yml` compile une APK de référence de l'ancienne interface : ce n'est pas encore l'intégration React ni l'APK finale à tester.
+Le workflow `android-ci.yml` compile l’interface React embarquée et l’APK signée de test, puis tente un lancement hors ligne sur émulateur Android. Les résultats et limites de chaque exécution doivent être vérifiés avant distribution.
