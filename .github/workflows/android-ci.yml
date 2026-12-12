@@ -134,7 +134,7 @@ jobs:
           mkdir -p ../app/build/generated/react-assets/ui
           cp -r dist/. ../app/build/generated/react-assets/ui/
       - name: Compiler application et instrumentation x86
-        run: ./gradlew --no-daemon -PnemesisAbis=x86 assembleDebug assembleDebugAndroidTest
+        run: ./gradlew --no-daemon -PnemesisAbis=x86 assembleDebug assembleDebugAndroidTest || ./gradlew --no-daemon -PnemesisAbis=x86 assembleDebug assembleDebugAndroidTest
       - name: Activer KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -188,7 +188,7 @@ jobs:
           mkdir -p ../app/build/generated/react-assets/ui
           cp -r dist/. ../app/build/generated/react-assets/ui/
       - name: Compiler application et instrumentation ARMv7
-        run: ./gradlew --no-daemon -PnemesisAbis=armeabi-v7a assembleDebug assembleDebugAndroidTest
+        run: ./gradlew --no-daemon -PnemesisAbis=armeabi-v7a assembleDebug assembleDebugAndroidTest || ./gradlew --no-daemon -PnemesisAbis=armeabi-v7a assembleDebug assembleDebugAndroidTest
       - name: Installer et vérifier Alpine sur Android 8.1 ARM 64 bits émulé (processus ARMv7 32 bits)
         run: |
           set -o pipefail
