@@ -13,6 +13,8 @@ mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/inc/linux" "$WORK/inc/sys" "$WORK/lib"
 tar -xzf "$ROOT/third_party/sources/termux-proot-v5.1.107.102.tar.gz" -C "$WORK"
+# This upstream source uses strcmp/memset without the required header; Clang 17 rejects it.
+sed -i '/#include <stdlib.h>/a #include <string.h>' "$WORK/proot-5.1.107.102/src/extension/ashmem_memfd/ashmem_memfd.c"
 tar -xOf "$ROOT/third_party/sources/talloc-2.5.0.tar.gz" talloc-2.5.0/talloc.h > "$WORK/inc/talloc.h"
 tar -xOf "$ROOT/third_party/sources/termux-libandroid-shmem-v0.7.tar.gz" libandroid-shmem-0.7/shm.h > "$WORK/inc/sys/shm.h"
 cp "$ROOT/third_party/native_headers/linux/ashmem.h" "$WORK/inc/linux/ashmem.h"
