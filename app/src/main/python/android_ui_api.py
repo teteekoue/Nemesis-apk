@@ -56,6 +56,12 @@ def handle(path, body_json=''):
             return store.add_memory(body.get('content',''))
         if not get and key=='memory/update':return store.update_memory(body.get('id',''),body.get('content',''))
         if not get and key=='memory/delete':return store.delete_memory(body.get('id',''))
+        if get and key=='connector':
+            sid=query.get('session',[''])[0]
+            return json.dumps({'configured':json.loads(store.connector_status('google_workspace')).get('configured',False),'active':store.connector_active(sid,'google_workspace') if sid else False})
+        if not get and key=='connector/active':
+            if type(body.get('enabled')) is not bool:raise ValueError('État invalide.')
+            return store.connector_set_active(body.get('session',''),'google_workspace',body['enabled'])
         if get and key=='sessions':return store.list_sessions()
         if get and key=='session':
             data=json.loads(store.get_session(query.get('id',[''])[0]));data.pop('conversation_url',None)

@@ -35,6 +35,7 @@ jobs:
           npm run build -- --base=/assets/ui/
           mkdir -p ../app/build/generated/react-assets/ui
           cp -r dist/. ../app/build/generated/react-assets/ui/
+          if grep -RFq '??=' dist/assets/*.js; then echo 'Syntaxe JavaScript incompatible avec WebView 80'; exit 1; fi
       - name: Tests de passerelle de développement
         run: python web-runtime/test_server.py -q
       - name: Préparer la signature de test
@@ -50,6 +51,7 @@ jobs:
           NEMESIS_KEYSTORE_PASSWORD: ${{ secrets.NEMESIS_SIGNING_PASSWORD }}
         run: |
           test -n "$NEMESIS_KEYSTORE_PASSWORD"
+          keytool -list -keystore "$NEMESIS_KEYSTORE_PATH" -storepass:env NEMESIS_KEYSTORE_PASSWORD -alias nemesis | grep -E "SHA1:|SHA256:"
           ./gradlew --no-daemon assembleRelease
           sha256sum app/build/outputs/apk/release/*.apk
       - name: Conserver l’APK de test
@@ -90,8 +92,9 @@ jobs:
             adb shell dumpsys activity activities | grep -E 'ReactActivity|mResumedActivity' > android-activity.txt
             adb shell uiautomator dump /sdcard/window.xml
             adb pull /sdcard/window.xml android-window.xml
-            grep -qiE 'Agent|NEMESIS|Projets' android-window.xml
             adb exec-out screencap -p > android-smoke.png
+            adb logcat -d -v brief -s NEMESIS_UI AndroidRuntime chromium > android-log.txt
+            grep -qiE '(text|content-desc)="(Agent|Projets|Code|Artefacts)"' android-window.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -99,5 +102,6 @@ jobs:
           path: |
             android-activity.txt
             android-window.xml
+            android-log.txt
             android-smoke.png
           if-no-files-found: ignore

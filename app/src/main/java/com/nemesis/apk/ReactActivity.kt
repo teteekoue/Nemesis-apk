@@ -57,6 +57,13 @@ class ReactActivity : Activity() {
             }
         }
         web.webChromeClient=object:WebChromeClient(){
+            override fun onConsoleMessage(message:ConsoleMessage):Boolean {
+                if(message.messageLevel()==ConsoleMessage.MessageLevel.ERROR){
+                    val kind=message.message().substringBefore(':').take(80).replace(Regex("[^A-Za-z .]"),"")
+                    android.util.Log.e("NEMESIS_UI","Erreur JavaScript ligne ${message.lineNumber()} : $kind")
+                }
+                return true
+            }
             override fun onJsConfirm(v:WebView?,url:String?,message:String?,result:JsResult):Boolean { AlertDialog.Builder(this@ReactActivity).setMessage(message).setPositiveButton("Confirmer"){_,_->result.confirm()}.setNegativeButton("Annuler"){_,_->result.cancel()}.setOnCancelListener{result.cancel()}.show();return true }
             override fun onJsPrompt(v:WebView?,url:String?,message:String?,defaultValue:String?,result:JsPromptResult):Boolean {
                 val field=android.widget.EditText(this@ReactActivity).apply{setText(defaultValue.orEmpty())}
