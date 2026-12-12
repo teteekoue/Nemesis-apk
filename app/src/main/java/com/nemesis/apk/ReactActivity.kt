@@ -194,11 +194,30 @@ class ReactActivity : Activity() {
                     AgentRuntimeBootstrap.initialize(applicationContext,forNemApi=false)
                     val result:Any=when(path){
                         "config"->{val eng=InferenceStore.engine(this);val model=InferenceStore.selected(this);val models=if(eng==InferenceStore.NEM)JSONArray().put(JSONObject().put("id","NemApi")) else InferenceStore.models(this)
-                            JSONObject().put("engine",if(eng==InferenceStore.NEM)"NemApi" else if(eng==InferenceStore.TH)"TokenHarbor" else "Désactivé").put("key_configured",eng==InferenceStore.NEM || (eng==InferenceStore.TH && InferenceStore.hasKey(this) && model.isNotBlank())).put("models",models).put("selected_model",if(eng==InferenceStore.NEM)"NemApi" else model).put("harbor_configured",InferenceStore.hasKey(this)).put("harbor_models",InferenceStore.models(this)).put("harbor_selected",model)}
+                            JSONObject().put("engine",if(eng==InferenceStore.NEM)"NemApi" else if(eng==InferenceStore.TH)"TokenHarbor" else "Désactivé").put("key_configured",eng==InferenceStore.NEM || (eng==InferenceStore.TH && InferenceStore.hasKey(this) && model.isNotBlank())).put("models",models).put("selected_model",if(eng==InferenceStore.NEM)"NemApi" else model).put("harbor_configured",InferenceStore.hasKey(this)).put("harbor_models",InferenceStore.models(this)).put("harbor_selected",model).put("harbor_tuning",InferenceStore.tuning(this))}
                         "inference/key"->{check(JobRunner.busySession==null);InferenceStore.saveKey(this,body?.optString("key").orEmpty());JSONObject().put("ok",true)}
                         "inference/forget"->{check(JobRunner.busySession==null);InferenceStore.forget(this);JSONObject().put("ok",true)}
                         "inference/catalog"->{val rev=InferenceStore.revision(this);val raw=Python.getInstance().getModule("providers.tokenharbor").callAttr("catalog_json",InferenceStore.readKey(this,rev)).toString();val result=JSONObject(raw);if(result.optBoolean("ok"))check(InferenceStore.cache(this,rev,result.getJSONArray("models")));result}
                         "inference/select"->{check(JobRunner.busySession==null);val id=body?.optString("engine").orEmpty();JSONObject().put("ok",InferenceStore.select(this,id))}
+                        "inference/tuning"->{
+                            check(JobRunner.busySession==null)
+                            val model=InferenceStore.model(this) ?: throw IllegalArgumentException("Sélectionnez un modèle.")
+                            val selected=InferenceStore.selected(this)
+                            val cfg=body ?: throw IllegalArgumentException("Réglages requis.")
+                            val context=cfg.optInt("context",0);val output=cfg.optInt("output",0);val cap=model.optInt("context",0)
+                            require(context>=0 && output>=0 && (cap<=0 || context<=cap) && (if(context>0)output<context else cap<=0 || output<cap))
+                            val effort=cfg.optString("effort","");val known=model.optJSONArray("efforts")
+                            val allowed=if(known==null)setOf("minimal","low","medium","high","xhigh") else (0 until known.length()).map{known.optString(it)}.toSet()
+                            require(effort.isEmpty() || effort in allowed || (effort=="none" && model.optBoolean("can_disable")))
+                            val modes=model.optJSONArray("modalities")
+                            val modalities=if(modes==null)null else (0 until modes.length()).map{modes.optString(it)}.toSet()
+                            val images=cfg.optBoolean("images",false);val media=cfg.optBoolean("media",false)
+                            require(!images || modalities==null || "image" in modalities)
+                            require(!media || modalities==null || modalities.any{it in setOf("audio","file","pdf","document","documents","text")})
+                            InferenceStore.update(this,selected,JSONObject().put("context",context).put("output",output).put("effort",effort).put("images",images).put("media",media))
+                            JSONObject().put("ok",true)
+                        }
+
                         "google/status"->JSONObject(GoogleWorkspaceBridge.status())
                         "google/test"->JSONObject(Python.getInstance().getModule("mobile_agent").callAttr("google_test_config").toString())
                         "google/disconnect"->{
