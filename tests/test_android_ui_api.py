@@ -55,3 +55,15 @@ class AndroidUiApiTests(unittest.TestCase):
     def test_environment_calls_native_functions_not_host_shell(self):
         with patch.object(m,'environment_install',return_value='{"success":true}') as install:
             self.assertTrue(self.call('environment/install',{'id':'alpine'})['success']);install.assert_called_once_with('alpine')
+    def test_skills_and_mcp_are_allowlisted_and_do_not_execute_on_save(self):
+        from pathlib import Path
+        root=Path(m.skills_root());(root/'demo').mkdir();(root/'demo'/'SKILL.md').write_text('description: exemple\nInstructions',encoding='utf8')
+        self.assertEqual(self.call('skills')[0]['name'],'demo')
+        self.assertIn('Instructions',self.call('skill?name=demo')['content'])
+        self.assertFalse(self.call('skill?name=..%2F..')['ok'])
+        with patch.object(m,'_mcp_get') as get:
+            result=self.call('mcp/save',{'name':'Serveur','transport':'http','target':'https://example.invalid/mcp'})
+            self.assertTrue(result['ok']);get.assert_not_called()
+            self.assertEqual(len(self.call('mcp')),1)
+            self.assertTrue(self.call('mcp/delete',{'id':result['id']})['ok'])
+        self.assertFalse(self.call('mcp/save',{'name':'X','transport':'http','target':'https://user:password@example.com'})['ok'])
