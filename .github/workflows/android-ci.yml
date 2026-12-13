@@ -403,8 +403,9 @@ jobs:
           adb shell getprop ro.product.cpu.abilist32
           adb shell df -h /data
           ls -lh app/build/outputs/apk/debug/app-debug.apk
-          adb install --no-streaming app/build/outputs/apk/debug/app-debug.apk || { adb logcat -d -v brief > runtime-armv7-api25-logcat.txt; exit 1; }
-          adb install --no-streaming app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || { adb logcat -d -v brief > runtime-armv7-api25-logcat.txt; exit 1; }
+          unzip -Z1 app/build/outputs/apk/debug/app-debug.apk | grep '^lib/' | cut -d/ -f2 | sort -u
+          timeout 900 adb install --no-streaming app/build/outputs/apk/debug/app-debug.apk || { adb logcat -d -v brief > runtime-armv7-api25-logcat.txt; exit 1; }
+          timeout 600 adb install --no-streaming app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || { adb logcat -d -v brief > runtime-armv7-api25-logcat.txt; exit 1; }
           adb shell am instrument -w -r -e class 'com.nemesis.apk.Runtime32InstrumentedTest#alpine32' com.nemesis.apk.test.test/androidx.test.runner.AndroidJUnitRunner | tee runtime-armv7-api25-alpine.txt
           grep -q 'OK (1 test)' runtime-armv7-api25-alpine.txt
       - name: Sauvegarder les diagnostics
