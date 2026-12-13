@@ -520,8 +520,8 @@ def _launch(libs, guest, work, binds, argv, variables=None):
     # inherit that path or Chaquopy's PYTHON*/SSL*/TMPDIR. Use the guest env utility.
     prefix=[str(libs/'libproot.so'),'-0']
     # SELinux can deny hardlinks even within the private rootfs. The rebuilt
-    # x86 PRoot uses its tested hardlink emulation; other ABIs are unchanged.
-    if _ANDROID_ABI == 'x86':
+    # x86 and x86_64 use tested hardlink emulation; ARM is unchanged.
+    if _ANDROID_ABI in ('x86', 'x86_64'):
         prefix.append('--link2symlink')
     prefix+=['-r',str(guest)]
     guest_env={'HOME':'/root','PATH':_GUEST_PATH,'TMPDIR':'/tmp','LANG':'C.UTF-8','HOSTNAME':'nemesis','DEBIAN_FRONTEND':'noninteractive'}

@@ -253,7 +253,6 @@ jobs:
         run: |
           scripts/rebuild-proot-x86_64.sh "$RUNNER_TEMP/native64-rebuilt"
           cp "$RUNNER_TEMP/native64-rebuilt/"*.so app/src/main/jniLibs/x86_64/
-          sed -i "s/if _ANDROID_ABI == 'x86':/if _ANDROID_ABI in ('x86','x86_64'):/" app/src/main/python/proot_runtime.py
       - name: Conserver le PRoot expérimental
         uses: actions/upload-artifact@v4
         with:

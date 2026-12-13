@@ -21,7 +21,7 @@ class RootfsReadinessTests(unittest.TestCase):
         for abi in ('x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a'):
             with patch.object(runtime, '_ANDROID_ABI', abi):
                 args=runtime._launch(Path('/tmp/libs'), '/guest', '/', [], ['/bin/true'])
-                self.assertEqual('--link2symlink' in args, abi == 'x86')
+                self.assertEqual('--link2symlink' in args, abi in ('x86', 'x86_64'))
 
     def test_mark_preserves_version_with_spaces(self):
         with tempfile.TemporaryDirectory() as tmp:
